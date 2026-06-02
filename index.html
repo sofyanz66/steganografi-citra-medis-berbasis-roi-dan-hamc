@@ -1,0 +1,3479 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedStegano Secure Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=999">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/img-comparison-slider@8/dist/index.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/img-comparison-slider@8/dist/styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    
+<style>
+        /* =========================================================
+           0. RESET & BASE
+           ========================================================= */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #121212; /* Sesuaikan dengan bg-dark Anda */
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            background-color: #020c1b !important; /* Warna biru gelap cyberpunk Anda */
+            color: #e6f1ff;
+            margin: 0;
+            padding: 0;
+
+        }
+        /* CSS Profesional Khusus Section Auth */
+        #auth {
+            background-color: #020c1b !important;
+            /* Memberikan kemampuan scroll jika form register memanjang */
+            height: 100vh;
+            overflow-y: auto;
+            width: 100%;
+            padding: 2rem 15px;
+        }
+
+        /* Memperbaiki Row agar mengikuti grid bootstrap tapi tetap center secara vertikal */
+        #auth .row {
+            min-height: 100%; /* Mengikuti tinggi #auth */
+            margin: 0;
+            display: flex;
+            align-items: center; /* Ini yang bikin form ke tengah vertikal */
+            justify-content: center;
+        }
+
+        /* Kunci elemen col-md-5 agar tidak gepeng saat diluar main-content */
+        #auth .col-md-5 {
+            max-width: 450px; /* Ukuran standar form login profesional */
+            width: 100%;
+        }
+
+        /* Styling kartu login agar sinkron dengan dashboard */
+        #auth .bento-item {
+            background: rgba(10, 25, 47, 0.95) !important;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 255, 218, 0.15);
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+        }
+
+        /* Custom Scrollbar agar tetap estetik saat form register di-scroll */
+        #auth::-webkit-scrollbar {
+            width: 5px;
+        }
+        #auth::-webkit-scrollbar-thumb {
+            background: #64ffda;
+            border-radius: 10px;
+        }
+
+        .dashboard-wrapper {
+            display: flex;
+            width: 100%;
+        }
+
+        /* =========================================================
+           1. PONDASI SIDEBAR (Fixed, Kiri)
+           ========================================================= */
+        .sidebar {
+            width: 250px; /* PERBAIKAN: Wajib ada width default */
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+            z-index: 1000;
+            background-color: #020c1b;
+            transition: all 0.3s ease-in-out !important;
+        }
+
+        /* Scrollbar Styling */
+        .sidebar::-webkit-scrollbar { width: 5px; }
+        .sidebar::-webkit-scrollbar-track { background: transparent; }
+        .sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+
+        /* Styling List Navigasi Normal */
+        .nav-links {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .nav-link {
+            padding: 12px 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            color: #a0aec0;
+            transition: all 0.3s ease;
+            white-space: nowrap; /* Mencegah teks turun ke bawah saat proses ciut */
+        }
+        
+        .nav-link:hover, .nav-link.active-menu {
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-link span {
+            transition: opacity 0.2s;
+        }
+
+        .sidebar-divider {
+            padding: 15px 20px 5px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: #4a5568;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        /* =========================================================
+           2. MAIN CONTENT & TOP NAVBAR (Kanan)
+           ========================================================= */
+        .main-content {
+            flex-grow: 1;
+            margin-left: 250px;
+            width: calc(100% - 250px); /* TAMBAHKAN INI: Batasi lebar maksimalnya */
+            min-height: 100vh;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease-in-out !important;
+        }
+
+        /* Pastikan mode ciut juga disesuaikan lebarnya */
+        .sidebar.active ~ .main-content { 
+            margin-left: 75px !important; 
+            width: calc(100% - 75px) !important; /* TAMBAHKAN INI JUGA */
+        }
+
+        /* Jika Anda punya header di atas, taruh di dalam main-content */
+        .top-navbar {
+            height: 60px;
+            background-color: #020c1b;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        .content-body {
+            padding: 20px;
+            flex-grow: 1;
+        }
+
+        /* =========================================================
+           3. MODE CIUT (ACTIVE / COLLAPSED)
+           ========================================================= */
+        .sidebar.active { width: 75px !important; }
+        .sidebar.active ~ .main-content { margin-left: 75px !important; }
+
+        .sidebar.active .brand-section {
+            padding: 20px 0 !important;
+            justify-content: center !important;
+        }
+        
+        .sidebar.active #logo-img { display: none !important; }
+        
+        .sidebar.active .sidebar-divider { display: none !important; }
+
+        .sidebar.active .nav-links { padding: 0 10px !important; }
+        
+        .sidebar.active .nav-link {
+            padding: 12px 0 !important;
+            margin: 0 auto 8px auto !important;
+            justify-content: center !important;
+            border-radius: 8px !important;
+        }
+
+        .sidebar.active .nav-link span {
+            display: none; /* Sembunyikan teks menu saat ciut */
+        }
+
+        .sidebar.active .nav-link i { margin: 0 !important; font-size: 1.25rem !important;}
+
+        .sidebar.active .sidebar-footer {
+            padding: 20px 0 !important;
+            justify-content: center !important;
+        }
+        
+        .sidebar.active .sidebar-footer span { display: none; }
+        .sidebar.active .sidebar-footer p i { margin: 0 !important; }
+    </style>
+</head>
+
+
+
+<body class="bg-dark text-main">
+    <section id="auth" class="content-section">
+        <div class="row justify-content-center align-items-center" style="min-height: 75vh;">
+            <div class="col-md-5">
+                <div class="bento-item p-5">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-user-md fa-3x text-cyan mb-3"></i>
+                        <h4 class="text-white mb-1" id="auth-title">System Login</h4>
+                        <p class="text-dim small">MedStegano-Secure Access</p>
+                    </div>
+                    
+                    <form id="auth-form" onsubmit="submitAuth(event)">
+                        <div class="mb-3">
+                            <label class="form-label text-cyan small text-uppercase mb-1">Username / ID</label>
+                            <input type="text" id="auth-username" class="form-control shadow-none" style="background: rgba(0,0,0,0.2); border: 1px solid rgba(100, 255, 218, 0.2); color: white;" required>
+                        </div>
+
+                        <div id="register-fields" class="d-none">
+                            <div class="mb-3">
+                                <label class="form-label text-cyan small text-uppercase mb-1">Nama Lengkap & Gelar</label>
+                                <input type="text" id="auth-fullname" class="form-control shadow-none" style="background: rgba(0,0,0,0.2); border: 1px solid rgba(100, 255, 218, 0.2); color: white;" placeholder="Contoh: Dr. Andi, Sp.Rad">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-cyan small text-uppercase mb-1">SIP / NIP Medis</label>
+                                <input type="text" id="auth-med-id" class="form-control shadow-none" style="background: rgba(0,0,0,0.2); border: 1px solid rgba(100, 255, 218, 0.2); color: white;" placeholder="Nomor Izin Praktik">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label text-cyan small text-uppercase mb-1">Instansi / Rumah Sakit</label>
+                                <input type="text" id="auth-hospital" class="form-control shadow-none" style="background: rgba(0,0,0,0.2); border: 1px solid rgba(100, 255, 218, 0.2); color: white;" placeholder="Contoh: RSUD Gatot Soebroto">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-cyan small text-uppercase mb-1">Peran / Jabatan</label>
+                                <select id="auth-role" class="form-control shadow-none" style="background: rgba(0,0,0,0.2); border: 1px solid rgba(100, 255, 218, 0.2); color: white;">
+                                    <option value="Medical Forensics" style="color: black;">Medical Forensics</option>
+                                    <option value="Radiologist" style="color: black;">Radiologist</option>
+                                    <option value="General Practitioner" style="color: black;">General Practitioner</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label text-cyan small text-uppercase mb-1">Password</label>
+                            <input type="password" id="auth-password" class="form-control shadow-none" style="background: rgba(0,0,0,0.2); border: 1px solid rgba(100, 255, 218, 0.2); color: white;" required>
+                        </div>
+                        <div class="d-grid gap-3">
+                            <button type="submit" class="btn text-dark fw-bold" style="background-color: var(--accent-cyan);" id="auth-btn-main">Login to System</button>
+                            <button type="button" class="btn btn-outline-secondary text-dim" onclick="toggleAuthMode()" id="auth-btn-switch">Register Medical Identity</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="dashboard-wrapper d-none" id="dashboard-layout">
+        
+        <nav class="sidebar" id="sidebar" style="border-right: 1px solid rgba(100, 255, 218, 0.1) !important; box-shadow: none !important;">
+            <div class="brand-section" style="display: flex; align-items: center; justify-content: space-between; padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 10px;">
+                <button id="sidebarCollapse" style="background: none; border: none; color: white; cursor: pointer; padding: 5px;">
+                    <i class="fas fa-bars" style="font-size: 20px;"></i>
+                </button>
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" id="logo-img" style="height: 40px; width: auto; object-fit: contain;">
+            </div>
+
+            <ul class="nav-links">
+                <li class="nav-link active-menu" onclick="showSection('overview', this)"><i class="fas fa-th-large me-2"></i> <span>Dashboard</span></li>
+                
+                <div class="sidebar-divider">Account & Access</div>
+                <li class="nav-link" onclick="showSection('profile', this)"><i class="fas fa-user-shield me-2 text-cyan"></i> <span>User Profile</span></li>
+                <li class="nav-link" onclick="showSection('network', this)"><i class="fas fa-users-rays me-2"></i> <span>Trusted Network</span></li>
+                
+                <div class="sidebar-divider">Secure Processing</div>
+                <li class="nav-link" onclick="showSection('encode', this)"><i class="fas fa-lock me-2"></i> <span>Secure Encode</span></li>
+                <li class="nav-link" onclick="showSection('decode', this)"><i class="fas fa-unlock me-2"></i> <span>Secure Decode</span></li>
+
+                <div class="sidebar-divider">Record & Analysis</div>
+                <li class="nav-link" onclick="showSection('forensic', this)"><i class="fas fa-microscope me-2"></i> <span>Forensic Lab</span></li>
+                <li class="nav-link" onclick="showSection('ledger', this); fetchHistory();"><i class="fas fa-book-medical me-2"></i> <span>Medical Ledger</span></li>
+                <li class="nav-link" onclick="showSection('protocol', this)"><i class="fas fa-shield-halved me-2"></i> <span>Security Protocol</span></li>
+            </ul>
+
+            <div class="sidebar-footer" style="padding: 20px; position: absolute; bottom: 0; width: 100%; border-top: 1px solid rgba(255,255,255,0.05);">
+                <p class="nav-link" onclick="showSection('settings', this)" style="cursor:pointer; margin:0;"><i class="fas fa-cog me-2"></i> <span>Settings</span></p>
+            </div>
+        </nav>
+
+        <main class="main-content" style="background-color: #020c1b !important; min-height: 100vh; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin-left: 251px; padding: 0; overflow-x: hidden;">
+            
+            <header class="top-header" style="background: rgba(10, 25, 47, 0.95) !important; backdrop-filter: blur(10px); border-bottom: 1px solid rgba(100, 255, 218, 0.15) !important; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000;">
+                <div class="d-flex align-items-center gap-3">
+                    <h5 class="m-0 fw-bold d-none d-md-block" style="color: #64ffda !important; letter-spacing: 1px;">MedStegano</h5>
+                    <div class="security-badge" style="background: rgba(100, 255, 218, 0.05) !important; color: #64ffda !important; padding: 6px 16px; border-radius: 20px; border: 1px solid rgba(100, 255, 218, 0.2); font-size: 0.85rem; display: flex; align-items: center; gap: 8px;">
+                        <span id="inline-pulse" style="width: 8px; height: 8px; background: #64ffda; border-radius: 50%; box-shadow: 0 0 12px #64ffda; display: inline-block; transition: opacity 0.5s ease-in-out;"></span> 
+                        End-to-End Encrypted (E2EE)
+                    </div>
+                </div>
+                <div class="user-profile text-end d-flex align-items-center gap-3">
+                    <div>
+                        <div class="fw-bold" id="profile-acc-name" style="color: #e6f1ff !important; font-size: 0.95rem;">
+                            Loading...
+                        </div>
+                        <div id="profile-acc-role" style="font-size: 0.75rem; color: #8892b0 !important;">
+                            Instansi | Role
+                        </div>
+                    </div>
+                    <img src="https://ui-avatars.com/api/?name=User&background=0a192f&color=64ffda" 
+                        alt="Profile" class="rounded-circle" width="42" height="42" id="profile-avatar">
+                </div>
+            </header>
+
+            <div class="container-fluid px-4 py-4 content-viewport">
+                <section id="overview" class="content-section">
+                    
+                    <div class="row g-4 mb-4">
+                        <div class="col-xl-8 col-lg-7">
+                            <div class="med-card hero-card d-flex flex-column justify-content-center" 
+                                onmouseover="this.style.transform='translateY(-5px)'; this.style.borderColor='#64ffda'; this.style.boxShadow='0 10px 30px -15px rgba(100, 255, 218, 0.2)'" 
+                                onmouseout="this.style.transform='translateY(0)'; this.style.borderColor='rgba(100, 255, 218, 0.2)'; this.style.boxShadow='none'"
+                                style="background: linear-gradient(135deg, #0a192f 0%, #020c1b 100%) !important; border: 1px solid rgba(100, 255, 218, 0.2) !important; border-radius: 16px; padding: 2rem; transition: all 0.3s ease; height: 100%;">
+                                <div class="d-flex align-items-center gap-4">
+                                    <div class="profile-circle-lg" style="width: 75px; height: 75px; background: rgba(100, 255, 218, 0.05); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: #64ffda; font-size: 1.8rem; border: 1px solid rgba(100, 255, 218, 0.3);"><i class="fas fa-user-md"></i></div>
+                                    <div>
+                                        <h2 class="mb-2 fw-bold" style="color: #e6f1ff !important; font-size: 1.8rem;">Selamat Datang, <span id="user-name-display" style="color: #64ffda !important;">Dokter</span></h2>
+                                        <p class="mb-3" style="color: #8892b0 !important; font-size: 0.95rem;">Sistem Medis Terenkripsi Hibrida | Ready for Operation</p>
+                                        <div class="session-info" style="background: rgba(2, 12, 27, 0.7); padding: 8px 16px; border-radius: 6px; font-family: monospace; font-size: 0.85rem; border: 1px solid rgba(100, 255, 218, 0.15); color: #ccd6f6 !important; display: inline-block;">
+                                            <i class="fas fa-shield-alt text-success me-2"></i>Session ID: <span style="color: #f59e0b;">AUTH-992X-SECURE</span> <span style="color: #4b5563; margin: 0 8px;">|</span> IP: 192.168.x.x
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-4 col-lg-5">
+                            <div class="med-card" style="background: #0a192f !important; border: 1px solid rgba(100, 255, 218, 0.15) !important; border-radius: 16px; padding: 1.5rem; height: 100%;">
+                                <h6 class="fw-bold mb-4 d-flex align-items-center gap-2" style="color: #64ffda !important; font-size: 1rem;">
+                                    <i class="fas fa-server"></i> Engine Health Status
+                                </h6>
+                                <div class="engine-stack">
+                                    <div class="engine-item" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px dashed rgba(100, 255, 218, 0.1); color: #ccd6f6;">
+                                        <span style="font-size: 0.9rem;"><i class="fas fa-key me-3" style="color: #8892b0;"></i>Asymmetric (RSA-2048)</span>
+                                        <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.7rem; padding: 5px 10px;">ACTIVE</span>
+                                    </div>
+                                    <div class="engine-item" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px dashed rgba(100, 255, 218, 0.1); color: #ccd6f6;">
+                                        <span style="font-size: 0.9rem;"><i class="fas fa-lock me-3" style="color: #8892b0;"></i>Symmetric (AES-256)</span>
+                                        <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.7rem; padding: 5px 10px;">ACTIVE</span>
+                                    </div>
+                                    <div class="engine-item" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; color: #ccd6f6;">
+                                        <span style="font-size: 0.9rem;"><i class="fas fa-fingerprint me-3" style="color: #8892b0;"></i>Integrity (HMAC-SHA256)</span>
+                                        <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.7rem; padding: 5px 10px;">ACTIVE</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-3 col-sm-6">
+                            <div class="med-card p-3" style="background: #0a192f !important; border: 1px solid rgba(100, 255, 218, 0.15) !important; border-radius: 12px; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div style="background: rgba(14, 165, 233, 0.15); color: #0ea5e9; padding: 10px; border-radius: 8px; font-size: 0.9rem;"><i class="fas fa-paper-plane"></i></div>
+                                    <span class="badge" style="background: rgba(255,255,255,0.03); color: #8892b0; border: 1px solid rgba(255,255,255,0.05); font-weight: normal;">Hari ini</span>
+                                </div>
+                                <div class="kpi-value" id="kpi-sent" style="font-size: 2rem; font-weight: 800; color: #e6f1ff !important; margin-bottom: 4px;">0</div>
+                                <div class="kpi-label" style="color: #8892b0 !important; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">Citra Terkirim</div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-3 col-sm-6">
+                            <div class="med-card p-3" style="background: #0a192f !important; border: 1px solid rgba(100, 255, 218, 0.15) !important; border-radius: 12px; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div style="background: rgba(16, 185, 129, 0.15); color: #10b981; padding: 10px; border-radius: 8px; font-size: 0.9rem;"><i class="fas fa-inbox"></i></div>
+                                    <span class="badge" style="background: rgba(255,255,255,0.03); color: #8892b0; border: 1px solid rgba(255,255,255,0.05); font-weight: normal;">Hari ini</span>
+                                </div>
+                                <div class="kpi-value" id="kpi-received" style="font-size: 2rem; font-weight: 800; color: #e6f1ff !important; margin-bottom: 4px;">0</div>
+                                <div class="kpi-label" style="color: #8892b0 !important; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">Citra Diterima</div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3 col-sm-6">
+                            <div class="med-card p-3" style="background: #0a192f !important; border: 1px solid rgba(100, 255, 218, 0.15) !important; border-radius: 12px; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div style="background: rgba(100, 255, 218, 0.15); color: #64ffda; padding: 10px; border-radius: 8px; font-size: 0.9rem;"><i class="fas fa-chart-bar"></i></div>
+                                    <span class="badge" style="background: rgba(255,255,255,0.03); color: #8892b0; border: 1px solid rgba(255,255,255,0.05); font-weight: normal;">Rata-rata</span>
+                                </div>
+                                <div class="kpi-value" style="color: #64ffda !important; font-size: 2rem; font-weight: 800; margin-bottom: 4px;"><span id="kpi-psnr">0.0</span> <span style="font-size: 1rem; color: #8892b0;">dB</span></div>
+                                <div class="kpi-label" style="color: #8892b0 !important; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">Kualitas PSNR</div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3 col-sm-6">
+                            <div class="med-card p-3" style="background: #0a192f !important; border: 1px solid rgba(239, 68, 68, 0.2) !important; border-radius: 12px; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div style="background: rgba(239, 68, 68, 0.15); color: #ef4444; padding: 10px; border-radius: 8px; font-size: 0.9rem;"><i class="fas fa-exclamation-triangle"></i></div>
+                                    <span class="badge" style="background: rgba(239, 68, 68, 0.05); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); font-weight: normal;">Peringatan</span>
+                                </div>
+                                <div class="kpi-value" id="kpi-warnings" style="font-size: 2rem; font-weight: 800; color: #ef4444 !important; margin-bottom: 4px;">0</div>
+                                <div class="kpi-label" style="color: #8892b0 !important; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">Integrity Failed</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-xl-8 col-lg-7">
+                            <div class="med-card" style="background: #0a192f !important; border: 1px solid rgba(100, 255, 218, 0.15) !important; border-radius: 16px; padding: 1.5rem; height: 100%;">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h6 class="fw-bold m-0" style="color: #e6f1ff !important; font-size: 1rem;">
+                                        <i class="fas fa-chart-line me-2" style="color: #64ffda;"></i>Analisis Kapasitas Payload vs PSNR
+                                    </h6>
+                                    <div class="d-flex gap-2">
+                                        <span class="badge" style="background: rgba(100, 255, 218, 0.1); color: #64ffda; font-size: 0.7rem;">
+                                            Standar Minimum: > 40 dB
+                                        </span>
+                                    </div>
+                                </div>
+                                
+                                <div id="stegoQualityGauge" style="min-height: 280px; width: 100%;"></div>
+                                
+                                <div class="text-center mt-2">
+                                    <div style="color: #8892b0; font-size: 0.85rem;">
+                                        Rata-rata Kualitas (PSNR): <span id="current-db-text" style="color: #64ffda; font-weight: bold;">0.00</span> <small>dB</small>
+                                    </div>
+                                    <div id="quality-badge-label" class="badge mt-2" style="background: rgba(100, 255, 218, 0.05); color: #64ffda; border: 1px solid rgba(100, 255, 218, 0.2); padding: 8px 15px;">
+                                        Menghitung Validasi...
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-4 col-lg-5">
+                            <div class="med-card" style="background: #0a192f !important; border: 1px solid rgba(100, 255, 218, 0.15) !important; border-radius: 16px; padding: 1.5rem; height: 100%;">
+                                <h6 class="fw-bold mb-4" style="color: #e6f1ff !important; font-size: 1rem;">
+                                    <i class="fas fa-history me-2" style="color: #64ffda;"></i>Live Audit Trail
+                                </h6>
+                                
+                                <div id="audit-list-container" style="height: 315px; overflow-y: auto; padding-right: 5px;">
+                                    <div class="text-center text-muted mt-5">
+                                        <i class="fas fa-spinner fa-spin me-2"></i>Memuat riwayat...
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+
+
+
+
+                <section id="profile" class="content-section d-none">
+                    <div class="row g-4">
+                        
+                        <div class="col-lg-4">
+                            <div class="bento-item p-0 overflow-hidden h-100 shadow-lg d-flex flex-column">
+                                
+                                <div class="p-4 text-center" style="background: linear-gradient(180deg, rgba(100, 255, 218, 0.08) 0%, transparent 100%);">
+                                    <div class="position-relative d-inline-block mb-3">
+                                        <div class="p-4 rounded-circle shadow-sm" style="background: rgba(10, 25, 47, 0.8); border: 2px solid var(--accent-cyan); width: 120px; height: 120px; display: flex; align-items: center; justify-content: center;">
+                                            <i class="fas fa-user-md fa-4x text-cyan"></i>
+                                        </div>
+                                        <span class="position-absolute bottom-0 end-0 p-2 bg-success border border-2 border-dark rounded-circle" title="Authenticated"></span>
+                                    </div>
+                                    <h4 class="text-white fw-bold mb-1" id="page-profile-name">User Name</h4>
+                                    <p class="text-cyan small fw-semibold text-uppercase tracking-wider mb-0" id="page-profile-role">
+                                        Nama Rumah Sakit | Role
+                                    </p>
+                                </div>
+
+                                <hr class="m-0 border-secondary opacity-25">
+
+                                <div class="p-4">
+                                    <div class="d-flex justify-content-between align-items-center mb-4">
+                                        <h6 class="text-white m-0 small fw-bold text-uppercase">
+                                            <i class="fas fa-shield-halved text-cyan me-2"></i> Vault Status
+                                        </h6>
+                                        <span id="vault-badge" class="badge rounded-pill bg-secondary px-3 py-2">Checking...</span>
+                                    </div>
+
+                                    <div class="space-y-3">
+                                        <div class="p-3 rounded-3 mb-2" style="background: rgba(0,0,0,0.2); border-left: 3px solid var(--accent-cyan);">
+                                            <span class="text-dim small d-block mb-1">Security Standard</span>
+                                            <span class="val text-white font-monospace small">Military Grade (RSA-2048)</span>
+                                        </div>
+                                        <div class="p-3 rounded-3 mb-2" style="background: rgba(0,0,0,0.2); border-left: 3px solid rgba(255,255,255,0.1);">
+                                            <span class="text-dim small d-block mb-1">Last Rotation</span>
+                                            <span id="vault-date" class="val text-white small">-</span>
+                                        </div>
+                                        <div class="p-3 rounded-3" style="background: rgba(0,0,0,0.2); border-left: 3px solid rgba(255,255,255,0.1);">
+                                            <span class="text-dim small d-block mb-1">Authenticated ID</span>
+                                            <span id="vault-user-display" class="val text-cyan small">None</span>
+                                        </div>
+                                    </div>
+                                    <div id="vault-pub-key" class="d-none">-</div>
+                                </div>
+
+                                <div class="mt-auto p-4 border-top border-secondary border-opacity-25" style="background: rgba(0,0,0,0.15);">
+                                    <button class="btn btn-outline-danger w-100 py-2 fw-bold" onclick="logout()">
+                                        <i class="fas fa-sign-out-alt me-2"></i> Sign Out Securely
+                                    </button>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <div class="col-lg-8">
+                            <div class="bento-item p-4 h-100 shadow-lg d-flex flex-column">
+                                
+                                <div class="mb-4">
+                                    <div class="d-flex justify-content-between align-items-start mb-3">
+                                        <div>
+                                            <h5 class="text-white fw-bold mb-1">Identity Vault Control</h5>
+                                            <p class="text-dim small">Kelola dan amankan identitas digital kriptografi Anda.</p>
+                                        </div>
+                                        <div class="text-end">
+                                            <span class="text-dim small text-uppercase d-block mb-1">Vault Username</span>
+                                            <code class="px-3 py-2 rounded text-cyan border border-info border-opacity-10" style="background: rgba(100, 255, 218, 0.05);" id="prof-vault-user">-</code>
+                                        </div>
+                                    </div>
+
+                                    <div class="alert alert-warning-custom border-0 d-flex align-items-center p-3 mb-4" style="background: rgba(255, 193, 7, 0.05); border-left: 4px solid #ffc107 !important;">
+                                        <i class="fas fa-exclamation-triangle text-warning me-3 fa-lg"></i>
+                                        <small class="text-light"><strong>Keamanan Utama:</strong> Simpan Private Key (.pem) Anda di media offline. Jangan pernah membagikan kunci pribadi kepada siapapun termasuk pengelola sistem.</small>
+                                    </div>
+
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <button type="button" class="btn btn-outline-info w-100 py-3 fw-bold" onclick="generateNewIdentity()">
+                                                <i class="fas fa-sync-alt me-2"></i> Rotate Keys
+                                            </button>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <button id="btn-save-vault" type="button" class="btn btn-primary w-100 py-3 fw-bold shadow-sm" onclick="promptSaveToVault()" style="background: linear-gradient(45deg, #007bff, #00d4ff); border: none;">
+                                                <i class="fas fa-cloud-upload-alt me-2"></i> Backup to Cloud
+                                            </button>
+                                        </div>
+                                        <div class="col-md-4 d-flex gap-2">
+                                            <button class="btn btn-secondary flex-grow-1 py-3" onclick="copyPublicKey()">
+                                                <i class="fas fa-copy"></i>
+                                            </button>
+                                            <button class="btn btn-outline-cyan flex-grow-1 py-3" onclick="downloadPublicKey()">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex-grow-1 d-flex flex-column">
+                                    <label class="text-dim small text-uppercase mb-2 d-flex align-items-center">
+                                        <i class="fas fa-database me-2"></i> Public Key Repository
+                                    </label>
+                                    <div class="p-3 rounded-3 font-monospace position-relative flex-grow-1" style="background: #050b14; border: 1px solid rgba(100, 255, 218, 0.1); min-height: 150px;">
+                                        <pre class="m-0 text-cyan small" id="prof-vault-pub" style="white-space: pre-wrap; word-break: break-all; opacity: 0.8;">No key generated yet.</pre>
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 pt-3 border-top border-secondary border-opacity-25">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <small class="text-dim text-uppercase">Digital Fingerprint (SHA-256)</small>
+                                        <code id="vault-fingerprint" class="text-cyan small opacity-75" style="word-break: break-all;">No identity found.</code>
+                                    </div>
+                                </div>
+                                
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <section id="network" class="content-section d-none">
+                    <div class="glass-card">
+                        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+                            <div>
+                                <h3><i class="fas fa-users-rays text-cyan me-2"></i> Trusted Network</h3>
+                                <p class="text-muted small mb-0">Kelola kunci publik instansi rujukan dalam satu tempat aman.</p>
+                            </div>
+                            
+                            <div class="d-flex gap-3 align-items-center flex-wrap">
+                                <div class="search-box">
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-dark border-secondary text-muted" style="border-radius: 8px 0 0 8px;">
+                                            <i class="fas fa-search"></i>
+                                        </span>
+                                        <input type="text" id="searchContact" class="form-control bg-dark border-secondary text-white" 
+                                            placeholder="Cari Instansi..." onkeyup="filterContactsList()" 
+                                            style="border-radius: 0 8px 8px 0; font-size: 0.9rem; min-width: 240px;">
+                                    </div>
+                                </div>
+                                <button class="btn btn-primary-custom px-4" onclick="openMasterAddContact()" style="width: auto; padding: 10px 20px;">
+                                    <i class="fas fa-plus me-2"></i>Registrasi Baru
+                                </button>
+                            </div>
+                        </div>
+
+                        <input type="file" id="master_key_file" class="d-none" accept=".pem,.txt">
+
+                        <div class="network-list-wrapper mt-4">
+                            <div class="network-list-header text-muted small text-uppercase mb-3 px-3 d-flex d-none d-md-flex">
+                                <div style="flex: 2;">Instansi Medis</div>
+                                <div style="flex: 3;">Public Key Fingerprint</div>
+                                <div style="flex: 1; text-align: center;">Aksi</div>
+                            </div>
+                            
+                            <div id="contact-list-container" class="d-flex flex-column gap-3">
+                                </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="encode" class="content-section d-none animate__animated animate__fadeIn">
+                    <style>
+                        /* Efek Tombol Enkripsi "Hidup" */
+                        .btn-glow-pulse {
+                            background: rgba(100, 255, 218, 0.1) !important;
+                            color: #64ffda !important;
+                            border: 2px solid #64ffda !important;
+                            transition: all 0.3s ease !important;
+                            box-shadow: 0 0 10px rgba(100, 255, 218, 0.2);
+                            animation: pulse-glow 2s infinite;
+                            cursor: pointer;
+                        }
+                        @keyframes pulse-glow {
+                            0% { box-shadow: 0 0 5px rgba(100, 255, 218, 0.2); }
+                            50% { box-shadow: 0 0 25px rgba(100, 255, 218, 0.6); }
+                            100% { box-shadow: 0 0 5px rgba(100, 255, 218, 0.2); }
+                        }
+                        .btn-glow-pulse:hover {
+                            background: #64ffda !important;
+                            color: #0a192f !important;
+                            transform: translateY(-2px);
+                            box-shadow: 0 8px 25px rgba(100, 255, 218, 0.5) !important;
+                        }
+
+                        /* Style Tombol X Merah */
+                        .btn-remove-file {
+                            position: absolute !important;
+                            right: 8px !important;
+                            top: 50% !important;
+                            transform: translateY(-50%) !important;
+                            background: rgba(255, 82, 82, 0.15) !important;
+                            border: 1px solid rgba(255, 82, 82, 0.3) !important;
+                            color: #ff5252 !important;
+                            border-radius: 4px !important;
+                            padding: 4px 10px !important;
+                            z-index: 50 !important;
+                            cursor: pointer !important;
+                            transition: all 0.2s ease;
+                        }
+                        .btn-remove-file:hover { 
+                            background: #ff5252 !important; 
+                            color: white !important; 
+                        }
+
+                        /* Custom Scrollbar untuk Viewport */
+                        .viewport-scroll::-webkit-scrollbar {
+                            width: 8px;
+                            height: 8px;
+                        }
+                        .viewport-scroll::-webkit-scrollbar-track {
+                            background: #0a192f;
+                        }
+                        .viewport-scroll::-webkit-scrollbar-thumb {
+                            background: rgba(100, 255, 218, 0.3);
+                            border-radius: 4px;
+                        }
+                        .viewport-scroll::-webkit-scrollbar-thumb:hover {
+                            background: rgba(100, 255, 218, 0.6);
+                        }
+                    </style>
+
+                    <div class="container-fluid p-0">
+                        <div class="mb-4 border-bottom pb-3" style="border-color: rgba(100, 255, 218, 0.2) !important;">
+                            <h2 class="text-white mb-2" style="font-weight: 600;">
+                                <i class="fas fa-lock me-2" style="color: #64ffda;"></i>Secure <span style="color: #64ffda;">Encode</span>
+                            </h2>
+                            <p style="color: #8892b0; font-size: 0.95rem;">Sistem steganografi medis dengan perlindungan area sensitif (ROI).</p>
+                        </div>
+
+                        <form id="encode-form">
+                            <div class="row g-4">
+                                
+                                <div class="col-xl-7 col-lg-6">
+                                    <div class="card h-100 border-0 shadow-lg" style="background: rgba(2, 12, 27, 0.7); border-radius: 12px;">
+                                        <div class="card-header border-bottom-0 pt-4 pb-0 bg-transparent">
+                                            <h6 class="text-uppercase fw-bold m-0 text-center" style="color: #64ffda; letter-spacing: 1.5px; font-size: 0.85rem;">
+                                                <i class="fas fa-microscope me-2"></i>1. Radiology Viewport
+                                            </h6>
+                                        </div>
+                                        <div class="card-body p-4">
+                                            <label class="form-label text-white fw-bold small text-uppercase">Unggah Citra Medis (DICOM/Img)</label>
+                                            <div class="position-relative mb-4">
+                                                <input type="file" class="form-control cli-input border-secondary p-2" id="encode-cover" name="image" accept=".png, .jpg, .jpeg, .bmp" style="background: #0a192f; color: #e6f1ff; padding-right: 45px !important;" required>
+                                                <button type="button" class="btn-remove-file" onclick="clearFileInput('encode-cover')" title="Hapus Gambar"><i class="fas fa-times"></i></button>
+                                            </div>
+
+                                            <div id="roi-wrapper" class="d-none animate__animated animate__fadeIn">
+                                                
+                                                <div class="d-flex justify-content-between align-items-end mb-2">
+                                                    <label class="text-cyan small fw-bold text-uppercase m-0">
+                                                        <i class="fas fa-draw-polygon me-1"></i>Tandai Area ROI
+                                                    </label>
+                                                    
+                                                    <div class="btn-group bg-dark border border-secondary rounded shadow-sm" role="group">
+                                                        <button type="button" class="btn btn-sm btn-outline-info" onclick="medZoomOut()" title="Perkecil" style="color: #64ffda; border-color: rgba(100,255,218,0.2);"><i class="fas fa-search-minus"></i></button>
+                                                        <button type="button" class="btn btn-sm btn-outline-info" onclick="medZoomReset()" title="Paskan Layar" style="color: #64ffda; border-color: rgba(100,255,218,0.2);"><i class="fas fa-compress"></i> Fit</button>
+                                                        <button type="button" class="btn btn-sm btn-outline-info" onclick="medZoomIn()" title="Perbesar" style="color: #64ffda; border-color: rgba(100,255,218,0.2);"><i class="fas fa-search-plus"></i></button>
+                                                        <button type="button" class="btn btn-sm btn-danger border-secondary" onclick="clearROI()" title="Hapus Kotak"><i class="fas fa-trash-alt"></i></button>
+                                                    </div>
+                                                </div>
+
+                                                <div id="viewport-wrapper" class="viewport-scroll mb-3" style="background: #000; border-radius: 6px; border: 1px solid rgba(100, 255, 218, 0.2); overflow: auto; max-height: 480px; width: 100%;">
+                                                    <div id="roi-container" class="mx-auto" style="position: relative; cursor: crosshair; width: 100%; transition: width 0.15s ease-in-out;">
+                                                        <img id="roi-img-guide" src="" style="width: 100%; display: block; opacity: 0.9;">
+                                                        <canvas id="roi-canvas" style="position: absolute; top: 0; left: 0; z-index: 10;"></canvas>
+                                                    </div>
+                                                </div>
+
+                                                <small style="color: #8892b0; display: block; text-align: center;">
+                                                    <i class="fas fa-shield-alt text-success me-1"></i> Area dalam kotak hijau akan diproteksi 100% dari penyisipan data.
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-xl-5 col-lg-6">
+                                    <div class="card h-100 border-0 shadow-lg" style="background: rgba(2, 12, 27, 0.7); border-radius: 12px;">
+                                        <div class="card-header border-bottom-0 pt-4 pb-0 bg-transparent text-center">
+                                            <h6 class="text-uppercase fw-bold m-0" style="color: #64ffda; letter-spacing: 1.5px; font-size: 0.85rem;">
+                                                <i class="fas fa-database me-2"></i>2. Metadata Protocol
+                                            </h6>
+                                        </div>
+                                        <div class="card-body p-4">
+                                            
+                                            <div class="mb-3">
+                                                <label class="form-label text-white small fw-bold text-uppercase">Instansi Tujuan</label>
+                                                <select class="form-select cli-input border-secondary" id="encode-recipient" name="recipient_id" style="background: #0a192f; color: #e6f1ff;" required>
+                                                    <option value="">-- Pilih Instansi --</option>
+                                                </select>
+                                            </div>
+
+                                            <div class="row g-3 mb-3">
+                                                <div class="col-md-5">
+                                                    <label class="form-label text-muted small fw-bold">ID REKAM MEDIS</label>
+                                                    <input type="text" id="input-patient-id" name="patient_id" class="form-control custom-input border-secondary" style="background: #0a192f; color: #e6f1ff;" placeholder="RM-XXXX" required>
+                                                </div>
+                                                <div class="col-md-7">
+                                                    <label class="form-label text-muted small fw-bold">NAMA PASIEN</label>
+                                                    <input type="text" id="input-patient-name" name="patient_name" class="form-control custom-input border-secondary" style="background: #0a192f; color: #e6f1ff;" placeholder="Sesuai Identitas" required>
+                                                </div>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label class="form-label text-muted small fw-bold text-uppercase">Diagnosa Klinis</label>
+                                                <textarea id="encode-message" name="message" class="form-control custom-input border-secondary" rows="3" style="background: #0a192f; color: #e6f1ff;" placeholder="Ketik catatan medis tertutup..." required></textarea>
+                                            </div>
+
+                                            <div class="mb-4">
+                                                <label class="form-label small fw-bold text-warning text-uppercase"><i class="fas fa-file-archive me-2"></i>Lampiran ZIP (Opsional)</label>
+                                                <div class="position-relative">
+                                                    <input type="file" id="encode-zip" name="zip_file" class="form-control custom-input border-secondary p-2" style="background: #0a192f; color: #e6f1ff; padding-right: 45px !important;" accept=".zip">
+                                                    <button type="button" class="btn-remove-file" onclick="clearFileInput('encode-zip')" title="Hapus ZIP"><i class="fas fa-times"></i></button>
+                                                </div>
+                                            </div>
+
+                                            <div class="p-3 rounded-3 border border-secondary mb-4" style="background: #020c1b;">
+                                                <div class="d-flex justify-content-between align-items-end mb-2">
+                                                    <label class="text-uppercase small fw-bold m-0" style="color: #8892b0;">Kapasitas LSB</label>
+                                                    <span id="capacity-text" class="small fw-bold font-monospace" style="color: #64ffda;">0 / 0 KB</span>
+                                                </div>
+                                                <div class="progress shadow-sm" style="height: 10px; background: rgba(255,255,255,0.1); border-radius: 20px;">
+                                                    <div id="capacity-bar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%; background-color: #64ffda;"></div>
+                                                </div>
+                                            </div>
+
+                                            <button type="submit" class="btn w-100 py-3 fw-bold text-uppercase shadow-lg btn-glow-pulse">
+                                                <i class="fas fa-shield-virus me-2"></i> Eksekusi Protokol Enkripsi
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <section id="decode" class="content-section d-none">
+                    <div class="container-fluid p-0">
+                        <div class="mb-4">
+                            <h2 class="text-white mb-2">
+                                <i class="fas fa-unlock-alt me-2" style="color: #64ffda;"></i> Secure <span style="color: #64ffda;">Decode</span>
+                            </h2>
+                            <p style="color: #8892b0;">Extraction System v2.0 • Hybrid RSA-AES Integrity</p>
+                        </div>
+
+                        <div class="med-card" style="background: #0a192f !important; border: 1px solid rgba(100, 255, 218, 0.15) !important; border-radius: 16px; padding: 2rem;">
+                            <form id="decode-form">
+                                <div class="row g-4">
+                                    <div class="col-lg-7 border-end" style="border-color: rgba(100, 255, 218, 0.1) !important;">
+                                        <h6 class="mb-3 text-uppercase fw-bold" style="color: #64ffda; letter-spacing: 1px;">1. Stego Image Source</h6>
+                                        
+                                        <div class="drop-zone text-center" id="drop-zone-stego" style="height: 300px; background: rgba(2, 12, 27, 0.6); border: 1px solid rgba(100, 255, 218, 0.1); border-radius: 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; overflow: hidden; transition: all 0.3s ease;">
+                                            <div class="drop-zone__prompt">
+                                                <i class="fas fa-file-medical fa-4x mb-3" style="color: rgba(100, 255, 218, 0.3);"></i>
+                                                <span class="fw-bold d-block" style="color: #e6f1ff; font-size: 1.1rem;">Pilih atau Tarik Citra Stego</span>
+                                                <small style="color: #8892b0;">Mendukung format .png & .bmp</small>
+                                            </div>
+                                            <input type="file" name="image" class="drop-zone__input" required style="position: absolute; width: 100%; height: 100%; opacity: 0; cursor: pointer; top: 0; left: 0;">
+                                        </div>
+                                    </div>
+
+                                    <div class="col-lg-5">
+                                        <h6 class="mb-3 text-uppercase fw-bold" style="color: #64ffda; letter-spacing: 1px;">2. Decryption Key</h6>
+
+                                        <div class="p-3 mb-4" style="background: rgba(2, 12, 27, 0.5); border: 1px solid rgba(100, 255, 218, 0.1); border-radius: 12px;">
+                                            <div class="btn-group w-100 mb-4 p-1 rounded-pill" role="group" style="background: #020c1b; border: 1px solid rgba(255,255,255,0.05);">
+                                                <button type="button" id="btn-method-file" class="btn btn-sm rounded-pill btn-method active" onclick="switchKeyMethod('file')" style="color: #8892b0; border: none; transition: 0.3s;">
+                                                    <i class="fas fa-file-key me-2"></i>Key File
+                                                </button>
+                                                <button type="button" id="id-btn-vault" class="btn btn-sm rounded-pill btn-method" onclick="switchKeyMethod('vault')" style="color: #8892b0; border: none; transition: 0.3s;">
+                                                    <i class="fas fa-vault me-2"></i>Cloud Vault
+                                                </button>
+                                            </div>
+
+                                            <div id="area-key-file" class="text-center py-2">
+                                                <i class="fas fa-key fa-2x mb-3" style="color: #8892b0;"></i>
+                                                <p class="small mb-3" style="color: #8892b0;">Upload file <b>.pem</b> cadangan Anda</p>
+                                                <input type="file" name="key_file" id="input-key-file" class="form-control" style="background: #020c1b; border: 1px solid rgba(100, 255, 218, 0.2); color: #e6f1ff;">
+                                            </div>
+
+                                            <div id="area-key-vault" class="d-none text-center py-2 animate__animated animate__fadeIn">
+                                                <i class="fas fa-shield-alt fa-2x mb-3" style="color: #64ffda;"></i>
+                                                <p class="small" style="color: #8892b0;">Masukkan PIN 6-digit Brankas</p>
+                                                <input type="text" id="vault-pin-decode" autocomplete="off" inputmode="numeric" class="form-control mx-auto shadow-none" placeholder="••••••" maxlength="6" style="letter-spacing: 12px; font-size: 1.5rem; width: 180px; background: #020c1b; border: 1px solid rgba(100, 255, 218, 0.3); color: #64ffda; text-align: center; -webkit-text-security: disc;">
+                                            </div>
+                                        </div>
+
+                                        <button type="submit" class="btn w-100 py-3 fw-bold" style="background: rgba(100, 255, 218, 0.1); color: #64ffda; border: 1px solid #64ffda; border-radius: 8px; transition: all 0.3s ease;" onmouseover="this.style.background='#64ffda'; this.style.color='#0a192f';" onmouseout="this.style.background='rgba(100, 255, 218, 0.1)'; this.style.color='#64ffda';">
+                                            <i class="fas fa-microscope me-2"></i> MULAI EKSTRAKSI DATA
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div id="decode-result-area" class="mt-4 d-none animate__animated animate__fadeInUp">
+                            <div class="med-card p-4" style="background: #0a192f !important; border: 1px solid rgba(100, 255, 218, 0.3) !important; border-radius: 16px;">
+                                <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom" style="border-color: rgba(100, 255, 218, 0.1) !important;">
+                                    <h6 class="fw-bold m-0" style="color: #e6f1ff;"><i class="fas fa-file-invoice-dt me-2" style="color: #64ffda;"></i>MEDICAL ANALYSIS REPORT</h6>
+                                    <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);">
+                                        <i class="fas fa-check-circle me-1"></i> Data Integrity Verified
+                                    </span>
+                                </div>
+                                
+                                <div class="row g-4 mb-4">
+                                    <div class="col-md-6 border-end" style="border-color: rgba(100, 255, 218, 0.1) !important;">
+                                        <small class="d-block mb-1" style="color: #8892b0;">PATIENT ID</small>
+                                        <strong id="res-patient-id" style="color: #e6f1ff; font-size: 1.1rem;">-</strong>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <small class="d-block mb-1" style="color: #8892b0;">FULL NAME</small>
+                                        <strong id="res-patient-name" style="color: #e6f1ff; font-size: 1.1rem;">-</strong>
+                                    </div>
+                                </div>
+
+                                <div class="p-3 rounded-3" style="background: #020c1b; border-left: 4px solid #64ffda;">
+                                    <small class="d-block mb-2 text-uppercase" style="color: #8892b0; letter-spacing: 1px;">CLINICAL DIAGNOSIS</small>
+                                    <div id="res-message" style="color: #e6f1ff; font-family: monospace; line-height: 1.6;">Memproses...</div>
+                                </div>
+
+                                <div class="mt-4 text-end">
+                                    <a id="btn-download-result" href="#" class="btn btn-sm px-4 py-2" style="background: #64ffda; color: #0a192f; font-weight: 600; border-radius: 6px;">
+                                        <i class="fas fa-download me-2"></i>Download ZIP Medis
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <style>
+                    .btn-method.active {
+                        background: rgba(100, 255, 218, 0.1) !important;
+                        color: #64ffda !important;
+                        font-weight: 600;
+                    }
+                </style>
+
+                <section id="forensic" class="content-section d-none" style="background-color: #020c1b !important; min-height: 100vh; padding: 20px; border-radius: 10px;">
+                    
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h2 class="section-title mb-0" style="color: #64ffda !important; font-weight: 600;">Medical Forensic Lab</h2>
+                            <p class="small" style="color: #8892b0 !important;">Deep pixel analysis and diagnostic integrity verification.</p>
+                        </div>
+                        <div class="action-tools">
+                            <button id="btn-download-forensic" class="btn btn-outline-cyan btn-sm px-3 d-none" style="border-color: #64ffda !important; color: #64ffda !important;">
+                                <i class="fas fa-file-export me-2"></i>Export Analysis
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-lg-8">
+                            <div class="card h-100" style="background-color: #0a192f !important; border: 1px solid rgba(100, 255, 218, 0.2) !important; box-shadow: 0 4px 20px rgba(0,0,0,0.5) !important;">
+                                <div class="card-header py-3" style="background-color: transparent !important; border-bottom: 1px solid rgba(100, 255, 218, 0.1) !important;">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <h5 class="mb-0 fs-6 text-uppercase" style="color: #e6f1ff !important; letter-spacing: 1px;">
+                                            <i class="fas fa-columns me-2" style="color: #64ffda !important;"></i>Visual Comparison
+                                        </h5>
+                                        <div id="safety-verdict-badge" class="badge rounded-pill" style="border: 1px solid #64ffda !important; color: #64ffda !important; background: transparent !important;">
+                                            System Ready
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="card-body p-0 position-relative d-flex align-items-center justify-content-center" style="min-height: 450px; background-color: rgba(0,0,0,0.3) !important;">
+                                    
+                                    <div id="slider-empty-state" class="text-center py-5">
+                                        <div class="mb-3">
+                                            <i class="fas fa-microscope fa-3x" style="color: #8892b0 !important; opacity: 0.5;"></i>
+                                        </div>
+                                        <p class="small" style="color: #8892b0 !important;">Silakan unggah citra medis untuk memulai analisis forensik.</p>
+                                    </div>
+
+                                    <div id="slider-active-state" class="w-100 h-100 d-none animate__animated animate__fadeIn">
+                                        <img-comparison-slider class="forensic-slider" style="background-color: #000 !important;">
+                                            <img slot="first" id="forensic-original-slider" src="" class="img-fluid" />
+                                            <span slot="first" class="slider-label label-left" style="position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.7); color: white; padding: 5px 10px; font-size: 12px; border-left: 3px solid #8892b0;">ORIGINAL</span>
+                                            
+                                            <img slot="second" id="forensic-stego-slider" src="" class="img-fluid" />
+                                            <span slot="second" class="slider-label label-right" style="position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); color: #64ffda; padding: 5px 10px; font-size: 12px; border-right: 3px solid #64ffda;">SECURED</span>
+                                        </img-comparison-slider>
+                                    </div>
+
+                                </div>
+                                <div class="card-footer py-2" style="background-color: transparent !important; border-top: 1px solid rgba(100, 255, 218, 0.1) !important;">
+                                    <small class="text-center d-block" style="color: #8892b0 !important; font-style: italic;">
+                                        <i class="fas fa-mouse-pointer me-1"></i> Geser garis tengah untuk melihat perbedaan struktur pixel.
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="card mb-4" style="background-color: #0a192f !important; border: 1px solid rgba(100, 255, 218, 0.2) !important; border-left: 4px solid #64ffda !important;">
+                                <div class="card-body">
+                                    <h6 class="small fw-bold text-uppercase mb-3" style="color: #64ffda !important; letter-spacing: 1px;">
+                                        <i class="fas fa-paper-plane me-2"></i>Transmission Info
+                                    </h6>
+                                    <div class="mb-3">
+                                        <small class="d-block mb-1" style="color: #8892b0 !important;">Instansi Tujuan:</small>
+                                        <div id="metric-recipient-name" class="fw-bold" style="color: #e6f1ff; font-size: 0.95rem;">N/A</div>
+                                    </div>
+                                    <div>
+                                        <small class="d-block mb-1" style="color: #8892b0 !important;">Public Key Recipient:</small>
+                                        <code id="metric-public-key" style="color: #64ffda; font-size: 10px; word-break: break-all; background: rgba(0,0,0,0.3); padding: 5px; display: block; border-radius: 4px; border: 1px solid rgba(100, 255, 218, 0.1);">N/A</code>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="card mb-4" style="background-color: #0a192f !important; border: 1px solid rgba(100, 255, 218, 0.2) !important;">
+                                <div class="card-body">
+                                    <h6 class="small fw-bold text-uppercase mb-4" style="color: #64ffda !important;">Diagnostic Integrity</h6>
+                                    
+                                    <div class="mb-4">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span class="small" style="color: #8892b0 !important;">PSNR (Peak Signal-to-Noise)</span>
+                                            <span id="metric-psnr" class="fw-bold" style="color: #64ffda !important;">-- dB</span>
+                                        </div>
+                                        <div class="progress" style="height: 4px; background-color: rgba(255,255,255,0.1) !important;">
+                                            <div id="progress-psnr" class="progress-bar" style="background-color: #64ffda !important; width: 0%"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span class="small" style="color: #8892b0 !important;">SSIM Index</span>
+                                            <span id="metric-ssim" class="fw-bold" style="color: #64ffda !important;">--</span>
+                                        </div>
+                                        <div class="progress" style="height: 4px; background-color: rgba(255,255,255,0.1) !important;">
+                                            <div id="progress-ssim" class="progress-bar" style="background-color: #64ffda !important; width: 0%"></div>
+                                        </div>
+                                    </div>
+
+                                    <div id="medical-interpretation" class="mt-4 p-3 rounded" style="background-color: rgba(100, 255, 218, 0.05) !important; border-left: 3px solid #64ffda !important;">
+                                        <p class="small mb-0" style="color: #e6f1ff !important;">
+                                            <i class="fas fa-robot me-2"></i>AI: Awaiting Data Input...
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card" style="background-color: #0a192f !important; border: 1px solid rgba(100, 255, 218, 0.2) !important;">
+                                <div class="card-header" style="background-color: transparent !important; border-bottom: 1px solid rgba(100, 255, 218, 0.1) !important;">
+                                    <h6 class="mb-0 small fw-bold" style="color: #e6f1ff !important;">PIXEL DIFFERENCE MAP</h6>
+                                </div>
+                                <div class="card-body p-2 text-center" style="background-color: rgba(0,0,0,0.5) !important;">
+                                    <canvas id="diffMapCanvas" class="img-fluid rounded" style="max-height: 200px; background-color: #000;"></canvas>
+                                    <p class="mt-2 mb-0" style="color: #8892b0 !important; font-size: 10px;">High-intensity areas indicate data modification.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="card" style="background-color: #0a192f !important; border: 1px solid rgba(100, 255, 218, 0.2) !important;">
+                                <div class="card-header" style="background-color: transparent !important; border-bottom: 1px solid rgba(100, 255, 218, 0.1) !important;">
+                                    <h5 class="mb-0 fs-6" style="color: #e6f1ff !important;"><i class="fas fa-chart-line me-2" style="color: #64ffda !important;"></i>Pixel Distribution Analysis</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div style="height: 250px; width: 100%;">
+                                        <canvas id="pixelDistChart" style="width: 100%; height: 100%;"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="ledger" class="content-section d-none">
+                    <style>
+                        #ledger {
+                            color: #e2e8f0;
+                        }
+                        .text-teal { color: #2dd4bf !important; }
+                        .bg-dark-soft { 
+                            background: #1e293b !important; 
+                            border-radius: 16px; 
+                            border: 1px solid rgba(255,255,255,0.05);
+                        }
+                        .bg-dark-header { background: #0f172a !important; }
+                        
+                        .btn-teal-outline { 
+                            border: 1px solid #2dd4bf; 
+                            color: #2dd4bf; 
+                            border-radius: 8px; 
+                            transition: all 0.3s ease;
+                            background: transparent;
+                        }
+                        .btn-teal-outline:hover { 
+                            background: #2dd4bf; 
+                            color: #0f172a; 
+                            box-shadow: 0 0 15px rgba(45, 212, 191, 0.4);
+                        }
+                        
+                        /* Dashboard Cards */
+                        .ledger-card {
+                            transition: transform 0.3s ease;
+                        }
+                        .ledger-card:hover {
+                            transform: translateY(-5px);
+                        }
+                        .icon-circle { 
+                            width: 48px; 
+                            height: 48px; 
+                            border-radius: 12px; 
+                            display: flex; 
+                            align-items: center; 
+                            justify-content: center; 
+                            font-size: 1.25rem; 
+                        }
+                        .bg-success-transparent { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+                        .bg-danger-transparent { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+                        .bg-primary-transparent { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+
+                        /* Table Styling */
+                        .table-dark-custom { 
+                            background: #1e293b; 
+                            color: #cbd5e1; 
+                            margin-bottom: 0;
+                        }
+                        .table-dark-custom thead th { 
+                            background: #0f172a; 
+                            color: #94a3b8; 
+                            text-transform: uppercase;
+                            font-size: 0.75rem;
+                            letter-spacing: 0.05em;
+                            padding: 16px;
+                            border: none;
+                        }
+                        .table-dark-custom tbody td { 
+                            padding: 16px; 
+                            vertical-align: middle; 
+                            border-bottom: 1px solid rgba(255,255,255,0.05);
+                        }
+                        
+                        /* Status Badge Glow */
+                        .badge-glow-danger {
+                            box-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
+                            border: 1px solid rgba(239, 68, 68, 0.5);
+                        }
+                        .badge-glow-success {
+                            box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+                            border: 1px solid rgba(16, 185, 129, 0.5);
+                        }
+                        
+                        code.hmac-code {
+                            background: rgba(45, 212, 191, 0.1);
+                            color: #2dd4bf;
+                            padding: 4px 8px;
+                            border-radius: 4px;
+                            font-size: 0.85em;
+                        }
+                    </style>
+
+                    <div class="container-fluid p-0">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div>
+                                <h2 class="text-white mb-1">
+                                    <i class="fas fa-file-medical-alt text-teal me-2"></i> 
+                                    Medical <span class="text-teal">Ledger</span>
+                                </h2>
+                                <p class="text-muted small mb-0">Sistem Audit Trail Integritas Data Medis Real-time</p>
+                            </div>
+                            <button class="btn btn-teal-outline btn-sm" onclick="fetchHistory()">
+                                <i class="fas fa-sync-alt me-1"></i> Sinkronisasi Ledger
+                            </button>
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <div class="ledger-card bg-dark-soft p-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="icon-circle bg-primary-transparent me-3">
+                                            <i class="fas fa-exchange-alt"></i>
+                                        </div>
+                                        <div>
+                                            <small class="text-muted d-block uppercase" style="font-size: 0.7rem; letter-spacing: 1px;">TOTAL LOG</small>
+                                            <h3 id="stat-total" class="text-white mb-0 fw-bold">0</h3>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="ledger-card bg-dark-soft p-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="icon-circle bg-success-transparent me-3">
+                                            <i class="fas fa-shield-check"></i>
+                                        </div>
+                                        <div>
+                                            <small class="text-muted d-block uppercase" style="font-size: 0.7rem; letter-spacing: 1px;">AUTHENTIC</small>
+                                            <h3 id="stat-authentic" class="text-success mb-0 fw-bold">0</h3>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="ledger-card bg-dark-soft p-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="icon-circle bg-danger-transparent me-3">
+                                            <i class="fas fa-radiation-alt"></i>
+                                        </div>
+                                        <div>
+                                            <small class="text-muted d-block uppercase" style="font-size: 0.7rem; letter-spacing: 1px;">TAMPERED</small>
+                                            <h3 id="stat-tampered" class="text-danger mb-0 fw-bold">0</h3>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card bg-dark-soft border-0 shadow-lg overflow-hidden">
+                            <div class="card-header bg-dark-header py-3 px-4">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0 text-white"><i class="fas fa-fingerprint text-teal me-2"></i> Audit Integrity Log</h6>
+                                    <span class="badge bg-dark text-teal border border-secondary" style="font-size: 0.7rem;">AES-256 + HMAC-SHA256</span>
+                                </div>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-dark-custom text-center">
+                                        <thead>
+                                            <tr>
+                                                <th>Waktu & Tanggal</th>
+                                                <th>ID Pasien</th>
+                                                
+                                                <th>Rute (Asal <i class="fas fa-arrow-right mx-1"></i> Tujuan)</th>
+                                                
+                                                <th>Aktivitas</th>
+                                                <th>Nama File Stego</th>
+                                                <th>Digital Signature (HMAC)</th>
+                                                <th>Status Integritas</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="ledger-table-body">
+                                            <tr>
+                                                <td colspan="7" class="py-5 text-center">
+                                                    <div class="spinner-border text-teal mb-2" role="status"></div>
+                                                    <div class="text-muted small">Mengunduh riwayat audit...</div>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="protocol" class="content-section d-none">
+                    <style>
+                        /* CSS Khusus Security Protocol */
+                        .bg-dark-soft { background: #1e293b !important; border-radius: 16px; border: 1px solid rgba(255,255,255,0.05); }
+                        .text-teal { color: #2dd4bf !important; }
+                        .text-gold { color: #fbbf24 !important; }
+                        
+                        /* Card Hover Effects */
+                        .crypto-card { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; overflow: hidden; }
+                        .crypto-card:hover { transform: translateY(-10px); z-index: 10; }
+                        
+                        .crypto-aes { border-top: 4px solid #2dd4bf; }
+                        .crypto-aes:hover { box-shadow: 0 10px 30px rgba(45, 212, 191, 0.2); }
+                        
+                        .crypto-rsa { border-top: 4px solid #fbbf24; }
+                        .crypto-rsa:hover { box-shadow: 0 10px 30px rgba(251, 191, 36, 0.2); }
+
+                        .icon-lg { font-size: 3rem; margin-bottom: 15px; }
+                        
+                        /* Diagram Flow CSS */
+                        .flow-container { background: #0f172a; border-radius: 12px; padding: 20px; display: flex; align-items: center; justify-content: space-between; }
+                        .flow-step { text-align: center; width: 30%; }
+                        .flow-arrow { color: #64748b; font-size: 1.5rem; animation: pulseArrow 2s infinite; }
+                        .badge-cyber { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 10px; border-radius: 8px; font-family: monospace; color: #cbd5e1; }
+                        
+                        @keyframes pulseArrow {
+                            0% { transform: translateX(0); opacity: 0.5; }
+                            50% { transform: translateX(5px); opacity: 1; color: #2dd4bf; }
+                            100% { transform: translateX(0); opacity: 0.5; }
+                        }
+                    </style>
+
+                    <div class="container-fluid p-0">
+                        <div class="mb-5">
+                            <h2 class="text-white mb-2">
+                                <i class="fas fa-shield-alt text-teal me-2"></i> 
+                                Security <span class="text-teal">Protocol</span>
+                            </h2>
+                            <p class="text-muted">Arsitektur Hybrid Cryptography untuk Keamanan Data Rekam Medis Paripurna.</p>
+                        </div>
+
+                        <div class="row g-4 mb-5">
+                            <div class="col-md-6">
+                                <div class="crypto-card crypto-aes bg-dark-soft p-4 h-100">
+                                    <div class="text-teal icon-lg">
+                                        <i class="fas fa-bolt"></i> <i class="fas fa-lock ms-2"></i>
+                                    </div>
+                                    <h4 class="text-white fw-bold mb-3">AES-256</h4>
+                                    <span class="badge bg-teal-transparent text-teal mb-3 border border-info">Advanced Encryption Standard / Symmetric</span>
+                                    <p class="text-muted" style="line-height: 1.6;">
+                                        Digunakan sebagai lapis pertama untuk melakukan enkripsi pada <strong>Payload Utama</strong> (Pesan rahasia & file ZIP). 
+                                    </p>
+                                    <ul class="text-muted small ps-3">
+                                        <li class="mb-2"><strong>Kecepatan Tinggi:</strong> Sangat efisien memproses data berukuran besar tanpa membebani server.</li>
+                                        <li class="mb-2"><strong>Ketahanan Mutlak:</strong> Kunci 256-bit membuat algoritma ini kebal terhadap serangan <em>Brute-Force</em> dari superkomputer modern.</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="crypto-card crypto-rsa bg-dark-soft p-4 h-100">
+                                    <div class="text-gold icon-lg">
+                                        <i class="fas fa-key"></i> <i class="fas fa-user-shield ms-2"></i>
+                                    </div>
+                                    <h4 class="text-white fw-bold mb-3">RSA-2048</h4>
+                                    <span class="badge bg-warning text-dark mb-3 border border-warning">Rivest-Shamir-Adleman / Asymmetric</span>
+                                    <p class="text-muted" style="line-height: 1.6;">
+                                        Digunakan sebagai <em>Key Encapsulation Mechanism (KEM)</em> untuk membungkus kunci AES yang dihasilkan secara acak.
+                                    </p>
+                                    <ul class="text-muted small ps-3">
+                                        <li class="mb-2"><strong>Distribusi Aman:</strong> Menyelesaikan masalah pertukaran kunci rahasia secara aman di jaringan publik.</li>
+                                        <li class="mb-2"><strong>Otentikasi:</strong> Menjamin bahwa <strong>HANYA</strong> entitas dengan <em>Private Key</em> yang sah (Dokter/RS tujuan) yang dapat membuka gembok data.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-dark-soft p-4">
+                            <h6 class="text-white mb-4"><i class="fas fa-project-diagram text-teal me-2"></i> Cara Kerja Hybrid Cryptography Sistem Ini</h6>
+                            
+                            <div class="flow-container flex-column flex-md-row">
+                                <div class="flow-step mb-3 mb-md-0">
+                                    <div class="badge-cyber mb-2">
+                                        <i class="fas fa-file-medical text-white fa-2x mb-2"></i><br>
+                                        Data Medis
+                                    </div>
+                                    <small class="text-muted d-block">Pesan rahasia dimasukkan oleh pengirim.</small>
+                                </div>
+                                
+                                <i class="fas fa-chevron-right flow-arrow d-none d-md-block"></i>
+                                <i class="fas fa-chevron-down flow-arrow d-block d-md-none my-2"></i>
+
+                                <div class="flow-step mb-3 mb-md-0">
+                                    <div class="badge-cyber mb-2 border-info">
+                                        <i class="fas fa-lock text-teal fa-2x mb-2"></i><br>
+                                        AES-256 Encrypt
+                                    </div>
+                                    <small class="text-muted d-block">Data dikunci secara instan dengan AES Key acak (Session Key).</small>
+                                </div>
+
+                                <i class="fas fa-chevron-right flow-arrow d-none d-md-block"></i>
+                                <i class="fas fa-chevron-down flow-arrow d-block d-md-none my-2"></i>
+
+                                <div class="flow-step">
+                                    <div class="badge-cyber mb-2 border-warning">
+                                        <i class="fas fa-box-open text-gold fa-2x mb-2"></i><br>
+                                        RSA-2048 Wrap
+                                    </div>
+                                    <small class="text-muted d-block">AES Key dibungkus dengan Public Key penerima dan disisipkan ke LSB.</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+
+                <section id="settings" class="content-section d-none">
+                    <style>
+                        .settings-card { 
+                            background: #1e293b !important; 
+                            border-radius: 16px; 
+                            border: 1px solid rgba(255,255,255,0.05); 
+                            padding: 24px;
+                            margin-bottom: 24px;
+                        }
+                        .danger-zone { 
+                            border: 1px solid rgba(239, 68, 68, 0.3); 
+                            background: rgba(239, 68, 68, 0.05); 
+                        }
+                        .btn-danger-custom { 
+                            background: transparent; 
+                            border: 1px solid #ef4444; 
+                            color: #ef4444; 
+                            transition: all 0.3s ease; 
+                            border-radius: 8px;
+                            padding: 10px 20px;
+                        }
+                        .btn-danger-custom:hover { 
+                            background: #ef4444; 
+                            color: white; 
+                            box-shadow: 0 0 15px rgba(239, 68, 68, 0.4); 
+                        }
+                        .settings-list-item {
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            padding: 15px 0;
+                            border-bottom: 1px solid rgba(255,255,255,0.05);
+                        }
+                        .settings-list-item:last-child {
+                            border-bottom: none;
+                        }
+                    </style>
+
+                    <div class="container-fluid p-0">
+                        <div class="mb-4">
+                            <h2 class="text-white mb-1">
+                                <i class="fas fa-cog text-teal me-2"></i> 
+                                System <span class="text-teal">Settings</span>
+                            </h2>
+                            <p class="text-muted small">Konfigurasi Akun & Kontrol Sistem Utama</p>
+                        </div>
+
+                        <div class="row g-4">
+                            <div class="col-md-7">
+                                <div class="settings-card">
+                                    <h5 class="text-white mb-4"><i class="fas fa-user-circle text-teal me-2"></i> Informasi Akun Medis</h5>
+                                    
+                                    <div class="d-flex align-items-center mb-4 p-3 rounded" style="background: rgba(45, 212, 191, 0.1); border: 1px solid rgba(45, 212, 191, 0.2);">
+                                        <div class="bg-dark text-teal d-flex justify-content-center align-items-center rounded-circle me-3" style="width: 60px; height: 60px; font-size: 1.5rem;">
+                                            <i class="fas fa-hospital"></i>
+                                        </div>
+                                        <div>
+                                            <h5 class="text-white mb-0" id="setting-acc-name">Membaca data...</h5>
+                                            <span class="badge bg-teal-transparent text-teal mt-1" id="setting-acc-role">Role</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="settings-list-item">
+                                        <div>
+                                            <h6 class="text-white mb-0">Status Enkripsi Lokal</h6>
+                                            <small class="text-muted">Algoritma yang digunakan untuk sesi ini</small>
+                                        </div>
+                                        <span class="badge bg-dark border text-white">AES-256 + RSA</span>
+                                    </div>
+                                    <div class="settings-list-item">
+                                        <div>
+                                            <h6 class="text-white mb-0">Sinkronisasi Jaringan</h6>
+                                            <small class="text-muted">Koneksi ke Trusted Network Database</small>
+                                        </div>
+                                        <span class="badge bg-success text-white"><i class="fas fa-wifi me-1"></i> Connected</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-5">
+                                <div class="settings-card">
+                                    <h5 class="text-white mb-4"><i class="fas fa-server text-teal me-2"></i> Sistem</h5>
+                                    <div class="settings-list-item py-2">
+                                        <span class="text-muted">Versi Aplikasi</span>
+                                        <span class="text-white font-monospace">v2.1.0 (Skripsi)</span>
+                                    </div>
+                                    <div class="settings-list-item py-2">
+                                        <span class="text-muted">Framework</span>
+                                        <span class="text-white font-monospace">Flask / Python 3</span>
+                                    </div>
+                                    <div class="settings-list-item py-2">
+                                        <span class="text-muted">Database Server</span>
+                                        <span class="text-white font-monospace">SQLite</span>
+                                    </div>
+                                </div>
+
+                                <div class="settings-card danger-zone mt-4">
+                                    <h5 class="text-danger fw-bold mb-3"><i class="fas fa-exclamation-triangle me-2"></i> Danger Zone</h5>
+                                    <p class="text-muted small mb-4">Area ini akan menghentikan sesi aktif Anda dan menghapus cache sementara dari browser.</p>
+                                    
+                                    <button class="btn btn-danger-custom w-100" onclick="logoutAccount()">
+                                        <i class="fas fa-sign-out-alt me-2"></i> Keluar dari Sistem (Logout)
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+
+            </div>
+        </main>
+    </div>
+
+<script>
+
+    let encodeRecipientSelectInstance = null;
+
+    // 1. VARIABEL GLOBAL KAPASITAS
+    let maxSafeChars = 0;
+
+    // --- VARIABEL GLOBAL UNTUK ROI (TIDAK DIUBAH) ---
+    let roiCanvas, ctx;
+    let isDrawing = false;
+    let startX, startY;
+    let displayRoi = { x: 0, y: 0, w: 0, h: 0 }; 
+    let finalRoiPython = { x: 0, y: 0, w: 0, h: 0 }; 
+
+    // 1. Fungsi Utama Setup Canvas
+    function setupROICanvas() {
+        const img = document.getElementById('roi-img-guide');
+        roiCanvas = document.getElementById('roi-canvas');
+        if (!roiCanvas || !img) return;
+
+        ctx = roiCanvas.getContext('2d');
+
+        // Menyesuaikan ukuran canvas dengan tampilan gambar di browser (CSS pixels)
+        roiCanvas.width = img.clientWidth;
+        roiCanvas.height = img.clientHeight;
+
+        // Reset data setiap kali ganti gambar (pastikan fungsi clearROI ada di file Anda)
+        if (typeof clearROI === 'function') clearROI();
+
+        // SAAT MOUSE DITEKAN
+        roiCanvas.onmousedown = (e) => {
+            isDrawing = true;
+            const rect = roiCanvas.getBoundingClientRect();
+            startX = e.clientX - rect.left;
+            startY = e.clientY - rect.top;
+        };
+
+        // SAAT MOUSE DIGESER
+        roiCanvas.onmousemove = (e) => {
+            if (!isDrawing) return; // PENGAMAN 1: Cegah kursor menggambar sendiri
+            
+            const rect = roiCanvas.getBoundingClientRect();
+            let mouseX = e.clientX - rect.left;
+            let mouseY = e.clientY - rect.top;
+
+            ctx.clearRect(0, 0, roiCanvas.width, roiCanvas.height);
+            
+            // Style kotak proteksi (Merah Neon / Teal)
+            ctx.strokeStyle = "#2dd4bf"; 
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]); 
+            
+            let width = mouseX - startX;
+            let height = mouseY - startY;
+            
+            ctx.strokeRect(startX, startY, width, height);
+            displayRoi = { x: startX, y: startY, w: width, h: height };
+        };
+
+        // FUNGSI PENYELESAIAN (Dibungkus agar bisa dipakai di MouseUp & MouseLeave)
+// FUNGSI PENYELESAIAN (Dibungkus agar bisa dipakai di MouseUp & MouseLeave)
+        const finishDrawing = () => {
+            if (!isDrawing) return; 
+            isDrawing = false; // Matikan status menggambar
+            
+            let normX = displayRoi.w < 0 ? displayRoi.x + displayRoi.w : displayRoi.x;
+            let normY = displayRoi.h < 0 ? displayRoi.y + displayRoi.h : displayRoi.y;
+            let normW = Math.abs(displayRoi.w);
+            let normH = Math.abs(displayRoi.h);
+
+            // Selesaikan gambar kotak
+            ctx.setLineDash([]);
+            ctx.fillStyle = "rgba(45, 212, 191, 0.2)"; 
+            ctx.strokeStyle = "#2dd4bf";
+            ctx.fillRect(normX, normY, normW, normH);
+            ctx.strokeRect(normX, normY, normW, normH);
+            
+            // --- LOGIKA KALIBRASI SKALARS ---
+            const scaleX = img.naturalWidth / img.clientWidth;
+            const scaleY = img.naturalHeight / img.clientHeight;
+
+            finalRoiPython = {
+                x: Math.max(0, Math.round(normX * scaleX)),
+                y: Math.max(0, Math.round(normY * scaleY)),
+                w: Math.round(normW * scaleX),
+                h: Math.round(normH * scaleY)
+            };
+
+            console.log("ROI Siap Dikirim ke Python:", finalRoiPython);
+            
+            // --- PERBAIKAN: JANGAN GUNAKAN dispatchEvent('change') KARENA BIKIN KOTAK HILANG ---
+            // Langsung panggil fungsi updateCapacity Anda dengan membawa data gambar!
+            if (typeof updateCapacity === 'function' && img.naturalWidth > 0) {
+                updateCapacity(img.naturalWidth, img.naturalHeight);
+            }
+        };
+
+        // SAAT KLIK DILEPAS
+        roiCanvas.onmouseup = finishDrawing;
+
+        // PENGAMAN 3: SAAT KURSOR KELUAR BATAS GAMBAR
+        roiCanvas.onmouseleave = finishDrawing;
+    }
+
+// 2. Fungsi Reset
+    function clearROI() {
+        if (ctx) {
+            ctx.clearRect(0, 0, roiCanvas.width, roiCanvas.height);
+        }
+        displayRoi = { x: 0, y: 0, w: 0, h: 0 };
+        finalRoiPython = { x: 0, y: 0, w: 0, h: 0 };
+
+        // --- PERBAIKAN: Langsung panggil updateCapacity agar kembali penuh ---
+        const imgGuide = document.getElementById('roi-img-guide');
+        if (imgGuide && imgGuide.naturalWidth > 0) {
+            if (typeof updateCapacity === 'function') {
+                updateCapacity(imgGuide.naturalWidth, imgGuide.naturalHeight);
+            }
+        }
+    }
+
+    // GABUNGAN: ROI + Kapasitas
+    document.getElementById('encode-cover').addEventListener('change', function(e) {
+        if (this.files && this.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const imgGuide = document.getElementById('roi-img-guide');
+                const wrapper = document.getElementById('roi-wrapper');
+                
+                imgGuide.onload = function() {
+                    wrapper.classList.remove('d-none');
+                    setupROICanvas(); // Inisialisasi gambar kotak
+                    
+                    // Update Kapasitas (Fungsi asli anda)
+                    updateCapacity(imgGuide.naturalWidth, imgGuide.naturalHeight);
+                };
+                imgGuide.src = event.target.result;
+            };
+            reader.readAsDataURL(this.files[0]);
+        }
+    });
+
+    // ==========================================
+    // --- FITUR MEDICAL ZOOM & UTILITIES ---
+    // ==========================================
+    let currentMedZoom = 100;
+
+    // Fungsi Zoom Bersih (Terpusat menggunakan mx-auto di HTML)
+    function medZoomIn() {
+        if (currentMedZoom < 400) {
+            currentMedZoom += 25;
+            document.getElementById('roi-container').style.width = currentMedZoom + '%';
+        }
+    }
+
+    function medZoomOut() {
+        if (currentMedZoom > 25) {
+            currentMedZoom -= 25;
+            document.getElementById('roi-container').style.width = currentMedZoom + '%';
+        }
+    }
+
+    function medZoomReset() {
+        currentMedZoom = 100;
+        document.getElementById('roi-container').style.width = '100%';
+    }
+
+    // Fungsi Hapus File Input (Tombol Silang Merah)
+    function clearFileInput(id) {
+        const el = document.getElementById(id);
+        if (el) {
+            el.value = ""; // Kosongkan file di HTML
+            
+            // JIKA YANG DIHAPUS ADALAH GAMBAR UTAMA
+            if (id === 'encode-cover') {
+                // 1. Sembunyikan area ROI & Hapus Preview Gambar
+                const roiWrapper = document.getElementById('roi-wrapper');
+                if (roiWrapper) roiWrapper.classList.add('d-none');
+                
+                const encPrevCont = document.getElementById('encode-preview-container');
+                if (encPrevCont) encPrevCont.classList.add('d-none');
+                
+                const imgGuide = document.getElementById('roi-img-guide');
+                if (imgGuide) imgGuide.src = '';
+
+                // 2. Reset fitur-fitur gambar (MEMPERTAHANKAN KODE LAMA ANDA)
+                if (typeof medZoomReset === 'function') medZoomReset(); 
+                if (typeof clearROI === 'function') clearROI(); 
+
+                // 3. PENGHANCUR BUG 400KB: Reset manual kapasitas ke 0
+                maxSafeChars = 0;
+                if (typeof hitungTotalKapasitas === "function") {
+                    hitungTotalKapasitas();
+                }
+            }
+            
+            // JIKA YANG DIHAPUS ADALAH FILE ZIP (Hanya kurangi muatan, jangan reset gambar)
+            if (id === 'encode-zip') {
+                if (typeof hitungTotalKapasitas === "function") {
+                    hitungTotalKapasitas(); 
+                }
+            }
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const btn = document.getElementById('sidebarCollapse');
+        const sidebar = document.querySelector('.sidebar');
+        const mainContent = document.querySelector('.main-content');
+
+        if (btn && sidebar) {
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                sidebar.classList.toggle('active');
+                if (mainContent) mainContent.classList.toggle('active');
+            });
+        }
+
+        // Pemicu saat file ZIP dipilih (Versi diperbaiki)
+        const zipInput = document.getElementById('zip_attachment');
+        if (zipInput) {
+            zipInput.addEventListener('change', function() {
+                // Cek gambar dari pratinjau yang sudah ada
+                const encPrevImg = document.getElementById('encode-image-preview');
+                if (encPrevImg && encPrevImg.naturalWidth > 0) {
+                    updateCapacity(encPrevImg.naturalWidth, encPrevImg.naturalHeight);
+                } else {
+                    console.log("Gambar belum siap, kapasitas ZIP akan diupdate saat gambar dimuat.");
+                }
+            });
+        }
+    });
+
+
+    // ==========================================
+    // PERBAIKAN: checkVaultStatus (Aman & Tepat Sasaran ID)
+    // ==========================================
+    async function checkVaultStatus() {
+        try {
+            const res = await axios.get('/api/vault/status');
+            
+            if (res.data && res.data.status === 'success') {
+                const vaultData = res.data.data || res.data; 
+
+                // AMBIL ELEMEN AMAN SESUAI HTML ANDA
+                const badgeEl = document.getElementById('vault-badge');
+                const userEl = document.getElementById('vault-user-display');
+                const fpEl = document.getElementById('vault-fingerprint');
+                
+                // --- INI PERBAIKANNYA (Ada 2 elemen untuk Public Key & Tanggal) ---
+                const pubKeyHiddenEl = document.getElementById('vault-pub-key'); // Yang disembunyikan
+                const pubKeyDisplayEl = document.getElementById('prof-vault-pub'); // Kotak hitam di layar
+                const dateEl = document.getElementById('vault-date'); // Last rotation
+
+                // UPDATE UI
+                if (badgeEl) {
+                    badgeEl.className = "badge rounded-pill bg-success px-3 py-2";
+                    badgeEl.innerHTML = '<i class="fas fa-shield-check me-1"></i> Identity Active';
+                }
+                if (userEl) userEl.innerText = vaultData.username || "Authenticated";
+                if (fpEl) fpEl.innerText = vaultData.fingerprint || "Tidak ada fingerprint";
+                
+                // Update ke dua tempat Public Key agar sinkron
+                if (pubKeyHiddenEl) pubKeyHiddenEl.textContent = vaultData.public_key || "-";
+                if (pubKeyDisplayEl) pubKeyDisplayEl.textContent = vaultData.public_key || "No key generated yet.";
+                
+                // Update Tanggal (Jika server kirim tanggal pakai itu, jika tidak pakai hari ini)
+                if (dateEl) {
+                    dateEl.innerText = vaultData.created_at ? vaultData.created_at : new Date().toLocaleDateString('id-ID');
+                }
+            }
+        } catch (e) { 
+            console.error("Gagal sinkronisasi Vault:", e); 
+            
+            const badgeEl = document.getElementById('vault-badge');
+            if (badgeEl) {
+                badgeEl.className = "badge rounded-pill bg-danger px-3 py-2";
+                badgeEl.innerHTML = '<i class="fas fa-times-circle me-1"></i> Vault Error';
+            }
+        }
+    }
+
+
+    async function generateNewIdentity() {
+        Swal.fire({ title: 'Processing...', didOpen: () => Swal.showLoading() });
+        try {
+            const res = await axios.post('/api/vault/generate');
+            
+            const privKey = res.data.private_key || (res.data.data && res.data.data.private_key);
+            const pubKey = res.data.public_key || (res.data.data && res.data.data.public_key);
+            
+            window.currentPrivateKey = privKey;
+            
+            const encryptedVault = res.data.encrypted_vault || (res.data.data && res.data.data.encrypted_vault);
+            if (encryptedVault) {
+                await axios.post('/api/vault/save_keystore', {
+                    encrypted_keystore: encryptedVault
+                });
+                console.log("SISTEM: Backup otomatis ke cloud berhasil dijalankan.");
+            }
+
+            if (!privKey) {
+                Swal.fire('Error', 'Gagal menerima Private Key dari server.', 'error');
+                return;
+            }
+
+            const blob = new Blob([privKey], { type: 'application/x-pem-file' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `private_key_medstegano_${new Date().getTime()}.pem`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            
+            Swal.fire('Identity Generated', 'File .pem terunduh. Jangan lupa Backup ke Cloud Vault!', 'success');
+            
+            // --- INI PERBAIKANNYA: Update langsung ke layar ---
+            if (pubKey) {
+                if (document.getElementById('vault-pub-key')) document.getElementById('vault-pub-key').textContent = pubKey;
+                if (document.getElementById('prof-vault-pub')) document.getElementById('prof-vault-pub').textContent = pubKey;
+            }
+            if (document.getElementById('vault-date')) {
+                document.getElementById('vault-date').innerText = new Date().toLocaleDateString('id-ID');
+            }
+            
+            // Panggil ulang status dari server
+            await checkVaultStatus();
+
+            if (typeof fetchNetworkContacts === "function") {
+                await fetchNetworkContacts();
+            }
+            
+        } catch (e) { 
+            console.error(e);
+            Swal.fire('Error', 'Gagal memproses kunci', 'error'); 
+        }
+    }
+
+    async function promptSaveToVault() {
+        const pubKey = document.getElementById('vault-pub-key').textContent;
+        if (!pubKey || pubKey.includes("Belum ada")) {
+            Swal.fire("Aksi Ditolak", "Silakan klik Generate New Identity terlebih dahulu.", "warning");
+            return;
+        }
+
+        if (!window.currentPrivateKey) {
+            Swal.fire("Kunci Hilang", "Sistem tidak mendeteksi kunci di memori. Silakan Generate ulang.", "error");
+            return;
+        }
+
+        // MEMINTA PIN DENGAN PENCEGAH PASSWORD MANAGER BROWSER (100% Work)
+        const { value: pin } = await Swal.fire({
+            title: 'Buat PIN Brankas',
+            text: 'Masukkan 6 digit angka untuk mengunci kunci privat ke Cloud',
+            input: 'text', // <-- UBAH KE TEXT AGAR BROWSER TIDAK CURIGA
+            inputAttributes: { 
+                maxlength: 6, 
+                inputmode: 'numeric', // Memunculkan keyboard angka di HP
+                autocomplete: 'off',  // Mematikan saran autofill total
+                // Trik CSS (-webkit-text-security) untuk menyensor teks menjadi titik-titik
+                style: 'text-align:center; letter-spacing:10px; font-size:1.5rem; -webkit-text-security: disc;' 
+            },
+            showCancelButton: true,
+            confirmButtonColor: '#2dd4bf',
+            background: '#0a192f',
+            color: '#e6f1ff',
+            inputValidator: (value) => {
+                if (!value || value.length !== 6 || isNaN(value)) {
+                    return 'PIN harus berupa 6 digit angka!';
+                }
+            }
+        });
+
+        if (pin && pin.length === 6) {
+            Swal.fire({ title: 'Menyinkronkan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            
+            try {
+                // Enkripsi private key dengan PIN yang dimasukkan sebelum dikirim ke database
+                const encryptedKey = CryptoJS.AES.encrypt(window.currentPrivateKey, pin).toString();
+
+                // Panggil rute app.py yang ada di sistem Anda
+                await axios.post('/api/vault/save_keystore', {
+                    encrypted_keystore: encryptedKey
+                }, {
+                    // Konfigurasi ini memastikan Flask bisa menangkap request.form.get()
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    transformRequest: [(data) => {
+                        return Object.entries(data).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
+                    }]
+                });
+
+                // Simpan ke local storage agar bisa digunakan saat dekripsi Opsi B
+                window.globalEncryptedKeystore = encryptedKey;
+
+                Swal.fire({
+                    icon: 'success', 
+                    title: 'Berhasil!', 
+                    text: 'Kunci privat terenkripsi dan aman di Brankas Cloud.',
+                    background: '#0a192f',
+                    color: '#e6f1ff',
+                    confirmButtonColor: '#64ffda'
+                });
+                
+                await checkVaultStatus(); // Segarkan status badge
+
+            } catch (err) {
+                Swal.fire("Gagal", "Koneksi ke server terputus atau sesi habis.", "error");
+            }
+        }
+    }
+
+    async function fetchDashboardStats() {
+        try {
+            // Gunakan timestamp agar data selalu segar (anti-cache)
+            const res = await axios.get('/api/dashboard/stats?t=' + new Date().getTime());
+            
+            if (res.data.status === 'success') {
+                // SINKRONISASI: Ambil dari res.data.data karena di Python kita bungkus pakai "data"
+                const data = res.data.data;
+
+                // 1. Update Angka KPI (Pastikan ID-nya cocok dengan elemen HTML Anda)
+                if(document.getElementById('kpi-sent')) document.getElementById('kpi-sent').innerText = data.kpi.sent || 0;
+                if(document.getElementById('kpi-received')) document.getElementById('kpi-received').innerText = data.kpi.received || 0;
+                if(document.getElementById('kpi-psnr')) document.getElementById('kpi-psnr').innerText = data.kpi.avg_psnr || 0;
+                if(document.getElementById('kpi-warnings')) document.getElementById('kpi-warnings').innerText = data.kpi.warnings || 0;
+
+                // 2. Update Grafik
+                if (typeof initAnalisisChart === "function" && data.chart) {
+                    initAnalisisChart(
+                        data.chart.labels || [], 
+                        data.chart.payloads || [], 
+                        data.chart.psnrs || [], 
+                        data.chart.ssims || []
+                    );
+                }
+
+                // 3. Update Audit Trail (Log)
+                const auditContainer = document.getElementById('audit-list-container');
+                if (auditContainer) {
+                    let html = '';
+                    if (!data.audit || data.audit.length === 0) {
+                        html = '<div class="text-center text-muted mt-5">Belum ada aktivitas.</div>';
+                    } else {
+                        data.audit.forEach(log => {
+                            html += `
+                                <div class="audit-item" style="border-left: 3px solid ${log.type === 'success' ? '#64ffda' : '#ef4444'}; background: rgba(255,255,255,0.02); padding: 10px; margin-bottom: 8px;">
+                                    <div class="fw-bold" style="font-size: 0.85rem;">${log.title}</div>
+                                    <div class="text-muted" style="font-size: 0.8rem;">${log.message}</div>
+                                    <div class="small mt-1" style="font-size: 0.7rem;"><i class="far fa-clock"></i> ${log.time}</div>
+                                </div>`;
+                        });
+                    }
+                    auditContainer.innerHTML = html;
+                }
+            }
+        } catch (e) {
+            console.error("Gagal memuat statistik dashboard:", e);
+        }
+    }
+
+
+
+    // 4. LOGIKA DRAG AND DROP
+    document.querySelectorAll(".drop-zone__input").forEach((inputElement) => {
+        const dropZoneElement = inputElement.closest(".drop-zone");
+        dropZoneElement.addEventListener("click", () => inputElement.click());
+        inputElement.addEventListener("change", () => {
+            if (inputElement.files.length) updateThumbnail(dropZoneElement, inputElement.files[0]);
+        });
+        dropZoneElement.addEventListener("dragover", (e) => {
+            e.preventDefault(); dropZoneElement.classList.add("drop-zone--over");
+        });
+        ["dragleave", "dragend"].forEach((type) => {
+            dropZoneElement.addEventListener(type, () => dropZoneElement.classList.remove("drop-zone--over"));
+        });
+        dropZoneElement.addEventListener("drop", (e) => {
+            e.preventDefault();
+            if (e.dataTransfer.files.length) {
+                inputElement.files = e.dataTransfer.files;
+                updateThumbnail(dropZoneElement, e.dataTransfer.files[0]);
+            }
+            dropZoneElement.classList.remove("drop-zone--over");
+        });
+    });
+
+    function updateThumbnail(dropZoneElement, file) {
+        let thumbnailElement = dropZoneElement.querySelector(".drop-zone__thumb");
+
+        // Hapus teks/ikon prompt saat file dimasukkan
+        if (dropZoneElement.querySelector(".drop-zone__prompt")) {
+            dropZoneElement.querySelector(".drop-zone__prompt").remove();
+        }
+
+        // Buat elemen thumbnail jika belum ada
+        if (!thumbnailElement) {
+            thumbnailElement = document.createElement("div");
+            thumbnailElement.classList.add("drop-zone__thumb");
+            dropZoneElement.appendChild(thumbnailElement);
+        }
+
+        // Simpan nama file
+        thumbnailElement.dataset.label = file.name;
+
+        // BACA FILE DAN TAMPILKAN SEBAGAI GAMBAR DI DALAM KOTAK
+        if (file.type.startsWith("image/")) {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => {
+                thumbnailElement.style.backgroundImage = `url('${reader.result}')`;
+            };
+        } else {
+            // Jika yang diupload bukan gambar (misal file .pem)
+            thumbnailElement.style.backgroundImage = null;
+            thumbnailElement.innerHTML = `<i class="fas fa-file-code fa-3x mt-4 text-cyan"></i><p class="mt-2 text-white">${file.name}</p>`;
+        }
+    }
+
+    // =========================================================================
+    // A. FUNGSI SAAT GAMBAR DIUPLOAD (Menampilkan Preview & Menghidupkan ROI)
+    // =========================================================================
+    document.querySelector('#encode-form input[name="image"]').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        
+        // Jika user membatalkan pilihan file (Batal upload), langsung reset!
+        if (!file) {
+            if (typeof clearFileInput === 'function') clearFileInput('encode-cover');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            // 1. Tampilkan Thumbnail Preview
+            const encPrevImg = document.getElementById('encode-image-preview');
+            const encPrevCont = document.getElementById('encode-preview-container');
+            if (encPrevImg) {
+                encPrevImg.src = event.target.result;
+                if (encPrevCont) encPrevCont.classList.remove('d-none');
+            }
+            
+            // 2. Tampilkan Gambar di Area ROI & Hidupkan Canvas
+            const imgGuide = document.getElementById('roi-img-guide');
+            const roiWrapper = document.getElementById('roi-wrapper');
+            
+            if (imgGuide && roiWrapper) {
+                imgGuide.onload = function() {
+                    // Munculkan area kotak hitam tempat menggambar
+                    roiWrapper.classList.remove('d-none');
+                    
+                    // INI YANG HILANG KEMARIN: Menghidupkan fitur gambar ROI!
+                    if (typeof setupROICanvas === 'function') {
+                        setupROICanvas(); 
+                    }
+                    
+                    // 3. Logika Kapasitas (Dynamic Cap 400KB)
+                    let totalPiksel = imgGuide.naturalWidth * imgGuide.naturalHeight;
+                    let roiPiksel = 0;
+                    if (typeof finalRoiPython !== 'undefined' && finalRoiPython.w > 0) {
+                        roiPiksel = finalRoiPython.w * finalRoiPython.h;
+                    }
+                    
+                    let kapasitasLSB_Murni = Math.floor(((totalPiksel - roiPiksel) * 3) / 8) - 100;
+                    const batasAmanServer = 409600; // Mentok di 400 KB
+                    
+                    maxSafeChars = Math.min(kapasitasLSB_Murni, batasAmanServer);
+                    
+                    // Update text kapasitas
+                    if (typeof hitungTotalKapasitas === "function") {
+                        hitungTotalKapasitas(); 
+                    }
+                };
+                imgGuide.src = event.target.result;
+            }
+        };
+        reader.readAsDataURL(file);
+    });
+
+    // B. Fungsi Menghitung Total Beban (Teks + ZIP)
+    function hitungTotalKapasitas() {
+        if (maxSafeChars === 0) return; 
+        
+        // Ambil data payload
+        const pesanEl = document.getElementById('encode-message');
+        const zipEl = document.getElementById('encode-zip');
+        
+        const pesan = pesanEl ? pesanEl.value : "";
+        const zipFile = zipEl && zipEl.files ? zipEl.files[0] : null;
+        
+        // Hitung ukuran teks dan ZIP
+        let totalUkuran = new Blob([pesan]).size;
+        if (zipFile) {
+            totalUkuran += zipFile.size;
+        }
+        
+        // Tampilkan di UI
+        const currentKB = (totalUkuran / 1024).toFixed(2);
+        const maxKB = (maxSafeChars / 1024).toFixed(2);
+        
+        const capText = document.getElementById('capacity-text');
+        if (capText) capText.innerText = `${currentKB} / ${maxKB} KB`;
+        
+        const percentage = maxSafeChars > 0 ? (totalUkuran / maxSafeChars) * 100 : 0;
+        const bar = document.getElementById('capacity-bar');
+        
+        if (bar) {
+            bar.style.width = `${Math.min(percentage, 100)}%`;
+            if (percentage > 100) {
+                bar.style.backgroundColor = '#ef4444'; // Merah (Melebihi batas)
+            } else {
+                bar.style.backgroundColor = '#64ffda'; // Cyan (Aman)
+            }
+        }
+    }
+
+    // 4. Pasang pemicu ke Teks dan ZIP
+    document.getElementById('encode-message').addEventListener('input', hitungTotalKapasitas);
+    document.getElementById('encode-zip').addEventListener('change', hitungTotalKapasitas);
+    // --- SELESAI ---
+
+
+
+    // (PENTING: Jika di file Anda BELUM ADA 'let finalRoiPython = ...', hapus dua garis miring di bawah ini)
+    // let finalRoiPython = { x: 0, y: 0, w: 0, h: 0 }; 
+
+    // ==========================================
+    // 2. FUNGSI KAPASITAS GAMBAR (Mencegah ReferenceError)
+    // ==========================================
+    function updateCapacity(width, height) {
+        let totalPiksel = width * height;
+        let roiPiksel = 0;
+        
+        // Ambil data ROI yang baru saja digambar
+        if (typeof finalRoiPython !== 'undefined' && finalRoiPython.w > 0) {
+            roiPiksel = finalRoiPython.w * finalRoiPython.h;
+        }
+
+        // Hitung Kapasitas LSB Asli
+        let kapasitasLSB_Murni = Math.floor(((totalPiksel - roiPiksel) * 3) / 8) - 100;
+        const batasAmanServer = 409600; // 400 KB
+        
+        // Cari batas dasar
+        let kapasitasFinal = Math.min(kapasitasLSB_Murni, batasAmanServer);
+
+        // LOGIKA CERDAS: Potong proporsional jika ada ROI dan batas mentok di 400KB
+        if (roiPiksel > 0 && totalPiksel > 0 && kapasitasLSB_Murni > batasAmanServer) {
+            let persenROI = roiPiksel / totalPiksel; 
+            kapasitasFinal = Math.floor(kapasitasFinal - (kapasitasFinal * persenROI));
+        }
+
+        maxSafeChars = kapasitasFinal;
+        
+        // Panggil fungsi UI untuk menghitung ulang teks+zip dan menampilkan bar
+        if (typeof hitungTotalKapasitas === 'function') {
+            hitungTotalKapasitas();
+        }
+    }
+    // ==========================================
+    // 3. FUNGSI FEEDBACK UI (Ikon Gembok)
+    // ==========================================
+    function updateSelectedKey() {
+        const info = document.getElementById('recipient-info');
+        const selectEl = document.getElementById('encode-recipient');
+        
+        if (info && selectEl) {
+            if (selectEl.value) {
+                info.classList.remove('d-none');
+            } else {
+                info.classList.add('d-none');
+            }
+        }
+    }
+
+    // ==========================================
+    // 4. SINKRONISASI DROPDOWN NETWORK & TOMSELECT
+    // ==========================================
+    async function fetchNetworkContacts() {
+        try {
+            // 1. Tambahkan timestamp (?t=) agar data selalu fresh & ganti ke route yang stabil
+            const res = await axios.get('/api/network/list?t=' + new Date().getTime());
+            
+            // Sesuaikan dengan struktur return (data langsung array atau di dalam objek data)
+            const contacts = Array.isArray(res.data) ? res.data : (res.data.data || []);
+
+            const networkContainer = document.getElementById('contact-list-container');
+            const encodeSelect = document.getElementById('encode-recipient');
+            
+            // 2. Siapkan variabel penampung string agar render lebih cepat (tidak pakai += di loop)
+            let htmlContent = '';
+            let selectOptions = '<option value="">-- Cari & Pilih Instansi Tujuan --</option>';
+
+            if (!contacts || contacts.length === 0) {
+                htmlContent = '<div class="text-center text-muted py-5">Belum ada instansi medis terdaftar.</div>';
+            } else {
+                contacts.forEach(contact => {
+                    // Gunakan name atau contact_name (menangani perbedaan field)
+                    const name = contact.name || contact.contact_name;
+                    const rawKey = contact.contact_public_key || contact.key_preview || "";
+                    const shortKey = rawKey.length > 20 ? rawKey.substring(0, 30) + '...' : rawKey;
+                    
+                    htmlContent += `
+                        <div class="network-item d-flex align-items-center justify-content-between p-3 rounded mb-2" 
+                            style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1);">
+                            <div class="d-flex align-items-center gap-3" style="flex: 2;">
+                                <div class="contact-avatar bg-dark text-cyan rounded-circle d-flex align-items-center justify-content-center" 
+                                    style="width: 40px; height: 40px; border: 1px solid #2dd4bf;">
+                                    <i class="fas fa-hospital"></i>
+                                </div>
+                                <div>
+                                    <h6 class="m-0 text-white">${name}</h6>
+                                    <small class="text-muted">ID: INST-${contact.id.toString().padStart(4, '0')}</small>
+                                </div>
+                            </div>
+                            <div style="flex: 3;" class="d-none d-md-block">
+                                <code class="text-cyan small bg-dark px-2 py-1 rounded border border-secondary">${shortKey}</code>
+                            </div>
+                            <div style="flex: 1; text-align: right;">
+                                <button class="cli-btn danger ms-auto" onclick="deleteContact(${contact.id})" title="Hapus Instansi">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                        </div>`;
+                    
+                    selectOptions += `<option value="${contact.id}">${name}</option>`;
+                });
+            }
+            
+            // 3. Masukkan ke DOM sekaligus (Sangat berpengaruh pada kestabilan refresh)
+            if (networkContainer) networkContainer.innerHTML = htmlContent;
+
+            if (encodeSelect) {
+                if (window.encodeRecipientSelectInstance) window.encodeRecipientSelectInstance.destroy();
+                encodeSelect.innerHTML = selectOptions;
+                window.encodeRecipientSelectInstance = new TomSelect("#encode-recipient", {
+                    create: false,
+                    sortField: { field: "text", direction: "asc" },
+                    placeholder: "Ketik nama rumah sakit...",
+                    onChange: function(value) {
+                        encodeSelect.value = value;
+                        if (typeof updateSelectedKey === "function") updateSelectedKey();
+                    }
+                });
+            }
+        } catch (error) {
+            console.error("Gagal sinkronisasi data network:", error);
+        }
+    }
+
+    // ==========================================
+    // 5. PENANGANAN FORM ENCODE (Mencegah Error 500)
+    // ==========================================
+    const encodeForm = document.getElementById('encode-form');
+    if (encodeForm) {
+        encodeForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            // Mencegah ReferenceError dari ROI
+            const rx = (typeof finalRoiPython !== 'undefined') ? finalRoiPython.x : 0;
+            const ry = (typeof finalRoiPython !== 'undefined') ? finalRoiPython.y : 0;
+            const rw = (typeof finalRoiPython !== 'undefined') ? finalRoiPython.w : 0;
+            const rh = (typeof finalRoiPython !== 'undefined') ? finalRoiPython.h : 0;
+
+            const formData = new FormData(this);
+            formData.append('roi_x', rx);
+            formData.append('roi_y', ry);
+            formData.append('roi_w', rw);
+            formData.append('roi_h', rh);
+
+            const imageFile = formData.get('image');
+            // Sinkronisasi ID Instansi dengan TomSelect
+            const recipientHospital = formData.get('recipient_id') || formData.get('public_key_text') || document.getElementById('encode-recipient').value;
+
+            if (!imageFile || imageFile.size === 0) {
+                return Swal.fire('Peringatan', 'Harap unggah Citra Medis terlebih dahulu!', 'warning');
+            }
+            if (!recipientHospital) {
+                return Swal.fire('Peringatan', 'Harap pilih Instansi Tujuan!', 'warning');
+            }
+
+            formData.set('recipient_id', recipientHospital);
+
+            Swal.fire({
+                title: 'Menjalankan Protokol...',
+                html: 'Menyisipkan data medis dan mengenkripsi menggunakan RSA & AES.<br><b>Mohon tunggu dan jangan tutup halaman ini.</b>',
+                allowOutsideClick: false, 
+                background: '#0a192f',
+                color: '#ccd6f6',
+                didOpen: () => { Swal.showLoading(); }
+            });
+
+            try {
+                const res = await axios.post('/api/encode', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
+                });
+
+                const encodePreviewImg = document.getElementById('encode-image-preview');
+                if (encodePreviewImg && res.data.stego_url) {
+                    encodePreviewImg.src = res.data.stego_url;
+                }
+
+                if (typeof updateForensicUI === "function") updateForensicUI(res.data);
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Protokol Keamanan Berhasil',
+                    text: 'Data medis telah terenkripsi sempurna ke dalam citra.',
+                    confirmButtonText: '<i class="fas fa-microscope me-2"></i> Buka Laporan Forensik',
+                    confirmButtonColor: '#64ffda',
+                    allowOutsideClick: false, 
+                    background: '#0a192f',
+                    color: '#ccd6f6'
+                }).then((result) => {
+                    if (result.isConfirmed && typeof showSection === "function") {
+                        showSection('forensic');
+                    }
+                });
+
+                const btnDownload = document.getElementById('btn-download-forensic');
+                if (btnDownload) {
+                    btnDownload.classList.remove('d-none');
+                    btnDownload.onclick = () => {
+                        if (res.data.download_url) {
+                            window.location.href = res.data.download_url;
+                        } else if (res.data.filename) {
+                            window.location.href = '/download/' + res.data.filename;
+                        }
+                    };
+                }
+
+            } catch (error) {
+                console.error("Detail Error Enkripsi:", error);
+                const errorMsg = error.response?.data?.error || 'Server Flask tidak merespon.';
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Protokol Gagal',
+                    text: errorMsg,
+                    background: '#0a192f',
+                    color: '#ccd6f6'
+                });
+            }
+        });
+    }
+
+
+    document.getElementById('decode-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        
+        // 1. Logika Vault (Biarkan seperti aslinya)
+        const btnVault = document.getElementById('id-btn-vault');
+        const isVaultActive = btnVault && btnVault.classList.contains('active');
+
+        if (isVaultActive) {
+            const pin = document.getElementById('vault-pin-decode').value;
+            if (pin.length < 6) {
+                Swal.fire("PIN Tidak Lengkap", "Silakan masukkan 6 digit PIN brankas Anda.", "warning");
+                return;
+            }
+            if (!window.globalEncryptedKeystore) {
+                Swal.fire("Cloud Kosong", "Anda belum melakukan backup ke Cloud.", "error");
+                return;
+            }
+            const decryptedKey = decryptKey(window.globalEncryptedKeystore, pin);
+            if (!decryptedKey) {
+                Swal.fire('Gagal!', 'PIN Brankas Salah atau data rusak.', 'error');
+                return;
+            }
+            formData.append('private_key_text', decryptedKey);
+        }
+
+        // 2. TANGKAP DAN KIRIM KOORDINAT ROI KE BACKEND
+        // Pastikan variabel global ROI Anda (misal currentRoi) disertakan
+        if (window.currentRoi) {
+            formData.append('roi_x', window.currentRoi.x);
+            formData.append('roi_y', window.currentRoi.y);
+            formData.append('roi_w', window.currentRoi.w);
+            formData.append('roi_h', window.currentRoi.h);
+        } else {
+            // Jika Anda menggunakan input hidden manual di HTML
+            const inputRoiX = document.getElementById('decode-roi-x');
+            if (inputRoiX && inputRoiX.value) {
+                formData.append('roi_x', document.getElementById('decode-roi-x').value);
+                formData.append('roi_y', document.getElementById('decode-roi-y').value);
+                formData.append('roi_w', document.getElementById('decode-roi-w').value);
+                formData.append('roi_h', document.getElementById('decode-roi-h').value);
+            }
+        }
+
+        // 3. Tampilkan Loading
+        Swal.fire({ 
+            title: 'Mendekripsi Data Medis...', 
+            text: 'Sistem sedang memverifikasi bit gambar dan kunci RSA',
+            allowOutsideClick: false,
+            didOpen: () => { Swal.showLoading(); }
+        });
+
+        // 4. Kirim ke Backend
+        axios.post('/api/decode', formData)
+        .then(res => {
+            Swal.close();
+            document.getElementById('decode-result-area').classList.remove('d-none');
+            document.getElementById('res-patient-id').innerText = res.data.patient_id || "N/A";
+            document.getElementById('res-patient-name').innerText = res.data.patient_name || "N/A";
+            document.getElementById('res-message').innerText = res.data.message;
+            
+            const btnDownload = document.getElementById('btn-download-result');
+            if (res.data.download_url) {
+                btnDownload.href = res.data.download_url;
+                btnDownload.classList.remove('d-none');
+            } else {
+                btnDownload.classList.add('d-none');
+            }
+        })
+        .catch(err => {
+            Swal.fire('Gagal!', err.response?.data?.error || "Gagal mendekripsi data. Pastikan gambar tidak rusak, kunci benar, dan ROI sama.", 'error');
+        });
+    });
+
+    function decryptKey(encryptedData, pin) {
+        try {
+            const bytes = CryptoJS.AES.decrypt(encryptedData, pin);
+            const originalText = bytes.toString(CryptoJS.enc.Utf8);
+            if (!originalText) return null;
+            return originalText;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // 7. ANIMASI & VISUAL FORENSIK
+    function showEncryptionProtocol() {
+        let currentStep = 0;
+        const steps = ["Identity Verification...", "RSA-2048 Key Wrapping...", "AES-256 Tunneling...", "LSB Bit-Plane Injection...", "Integrity Hashing (SHA-256)..."];
+        Swal.fire({
+            title: 'PROTOCOL INITIALIZED',
+            html: `<div class="stepper-wrapper text-start mt-3"><div id="step-content" class="text-cyan font-monospace small"></div><div class="progress mt-2" style="height: 2px; background: rgba(255,255,255,0.1);"><div id="step-progress" class="progress-bar bg-cyan" style="width: 0%"></div></div></div>`,
+            showConfirmButton: false, background: '#0a192f', color: '#ccd6f6',
+            didOpen: () => {
+                const content = document.getElementById('step-content');
+                const progress = document.getElementById('step-progress');
+                const interval = setInterval(() => {
+                    if (currentStep < steps.length) {
+                        content.innerHTML += `<div class="mb-1">><span class="text-white"> [OK]</span> ${steps[currentStep]}</div>`;
+                        currentStep++;
+                        progress.style.width = `${(currentStep / steps.length) * 100}%`;
+                    } else {
+                        clearInterval(interval); Swal.clickConfirm();
+                    }
+                }, 800);
+            }
+        });
+    }
+
+    // ==========================================
+    // FUNGSI BARU: PELUKIS HISTOGRAM FORENSIK
+    // ==========================================
+    let forensicHistogramChart = null;
+
+    function drawForensicHistogram(origHist, stegoHist) {
+        const canvas = document.getElementById('pixelDistChart');
+        if (!canvas) {
+            console.error("Canvas pixelDistChart tidak ditemukan!");
+            return;
+        }
+        
+        const ctx = canvas.getContext('2d');
+        
+        // Hancurkan grafik lama jika ada agar tidak menumpuk
+        if (forensicHistogramChart) {
+            forensicHistogramChart.destroy();
+        }
+
+        // Sumbu X: 0 sampai 255
+        const labels = Array.from({length: 256}, (_, i) => i);
+
+        forensicHistogramChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Original Image (Asli)',
+                        data: origHist,
+                        borderColor: '#8892b0',
+                        backgroundColor: 'rgba(136, 146, 176, 0.2)',
+                        borderWidth: 1.5,
+                        pointRadius: 0, 
+                        fill: true,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Secured Image (Stego)',
+                        data: stegoHist,
+                        borderColor: '#64ffda',
+                        backgroundColor: 'rgba(100, 255, 218, 0.2)',
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                        fill: true,
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                        ticks: { color: '#8892b0' }
+                    },
+                    y: {
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                        ticks: { color: '#8892b0' },
+                        beginAtZero: true
+                    }
+                },
+                plugins: {
+                    legend: { labels: { color: '#e6f1ff' } }
+                }
+            }
+        });
+    }
+
+    // 8. AUDIT LOG & KEYGEN
+    function addAuditLog(action, protocol, status) {
+        const tbody = document.getElementById('audit-log-body');
+        if (!tbody) return;
+        const time = new Date().toLocaleTimeString('id-ID', { hour12: false });
+        const hash = "SHA256-" + Math.random().toString(36).substring(2, 10).toUpperCase();
+        
+        const row = `<tr>
+            <td class="text-muted font-monospace" style="font-size: 0.75rem;">[${time}]</td>
+            <td><span class="text-cyan font-monospace" style="font-size: 0.8rem;">${protocol}</span></td>
+            <td class="text-white-50">${action}</td>
+            <td class="text-muted font-monospace" style="font-size: 0.7rem;">${hash}</td>
+            <td><span class="badge bg-success-glow" style="font-size: 0.6rem;">${status}</span></td>
+        </tr>`;
+        tbody.insertAdjacentHTML('afterbegin', row);
+        if (tbody.children.length > 5) tbody.lastChild.remove();
+    }
+
+    function showKeyGenLoading() {
+        Swal.fire({ title: 'Generating RSA Identity...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+        setTimeout(() => {
+            Swal.fire({icon: 'success', title: 'Identity Generated', text: 'Kunci identitas berhasil diunduh.', background: '#0a192f', color: '#ccd6f6', confirmButtonColor: '#64ffda', timer: 2000});
+        }, 2000);
+    }
+
+    // ========================================================
+    // 1. FUNGSI UTAMA: UPDATE LAB FORENSIK (Ganti yang lama)
+    // ========================================================
+    // Fungsi pembantu untuk memuat gambar di memori (RAM) sebelum dirender
+    function preloadImage(url) {
+        return new Promise((resolve, reject) => {
+            if (!url || url === "null" || url === "undefined") {
+                reject("URL kosong atau tidak valid");
+                return;
+            }
+            const img = new Image();
+            img.onload = () => resolve(url);  // Sukses dimuat!
+            img.onerror = () => reject("Gambar korup/gagal dimuat browser");
+            img.src = url;
+        });
+    }
+
+    function updateForensicUI(data) {
+        if (!data || data.status !== "success") return;
+
+        const emptyState = document.getElementById('slider-empty-state');
+        const activeState = document.getElementById('slider-active-state');
+
+        // 1. UPDATE ANGKA METRIK DULUAN (Biar user lihat ada progress)
+        if (document.getElementById('metric-psnr')) document.getElementById('metric-psnr').innerText = (data.psnr || 0) + " dB";
+        if (document.getElementById('metric-mse')) document.getElementById('metric-mse').innerText = (data.mse || 0);
+        if (document.getElementById('metric-ssim')) document.getElementById('metric-ssim').innerText = (data.ssim || 0);
+
+        // === TAMBAHKAN BARIS INI UNTUK HMAC ===
+        if (document.getElementById('metric-hmac') && data.hmac) {
+            document.getElementById('metric-hmac').innerText = data.hmac;
+            // Beri efek warna menyala sebentar (opsional, agar terlihat keren saat muncul)
+            document.getElementById('metric-hmac').style.color = "#64ffda"; 
+        }
+
+        // >>> TARUH DI SINI (SETELAH HMAC, SEBELUM PROGRESS BAR) <<<
+        if (document.getElementById('metric-public-key') && data.recipient_public_key) {
+            const shortKey = data.recipient_public_key.substring(0, 35) + "..." + data.recipient_public_key.slice(-35);
+            document.getElementById('metric-public-key').innerText = shortKey;
+            document.getElementById('metric-public-key').title = data.recipient_public_key;
+            document.getElementById('metric-public-key').style.color = "#64ffda"; // Samakan warnanya agar seragam
+        }
+
+        // >>> TAMBAHKAN INI UNTUK NAMA INSTANSI (YANG BELUM ADA) <<<
+        if (document.getElementById('metric-recipient-name') && data.recipient_name) {
+            document.getElementById('metric-recipient-name').innerText = data.recipient_name;
+            document.getElementById('metric-recipient-name').style.color = "#64ffda";
+        }
+
+        // =========================================================
+        // [BARU] A. ANIMASI PROGRESS BAR
+        // =========================================================
+        const psnrBar = document.getElementById('progress-psnr');
+        const ssimBar = document.getElementById('progress-ssim');
+
+        if (psnrBar && data.psnr) {
+            let psnrPercent = (data.psnr / 70) * 100;
+            if (psnrPercent > 100) psnrPercent = 100; 
+            psnrBar.style.width = psnrPercent + "%";
+            psnrBar.style.transition = "width 1.5s cubic-bezier(0.4, 0, 0.2, 1)"; 
+        }
+
+        if (ssimBar && data.ssim) {
+            let ssimPercent = data.ssim * 100;
+            ssimBar.style.width = ssimPercent + "%";
+            ssimBar.style.transition = "width 1.5s cubic-bezier(0.4, 0, 0.2, 1)"; 
+        }
+
+        // =========================================================
+        // [BARU & MODIFIKASI] B. UPDATE VERDICT MEDIS & ASISTEN AI
+        // =========================================================
+        const interpretationText = document.getElementById('medical-interpretation');
+        const verdictBadge = document.getElementById('safety-verdict-badge');
+        
+        if (interpretationText && verdictBadge && data.psnr) {
+            if (data.psnr > 35) {
+                // Skenario Sukses / Aman
+                verdictBadge.innerHTML = '<i class="fas fa-check-circle me-1"></i> DIAGNOSTIC SAFE';
+                verdictBadge.className = "badge bg-success text-white px-3";
+                
+                interpretationText.innerHTML = '<p class="small mb-0" style="color: #e6f1ff !important;"><i class="fas fa-robot me-2" style="color: #64ffda;"></i><strong>AI Analysis:</strong> Kualitas citra sangat prima. Integritas struktur medis tidak terganggu oleh steganografi. Aman untuk diagnosis klinis.</p>';
+                interpretationText.style.borderLeftColor = "#64ffda"; // Garis kiri hijau tosca
+            } else {
+                // Skenario Gagal / Kualitas Buruk
+                verdictBadge.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i> QUALITY REDUCED';
+                verdictBadge.className = "badge bg-warning text-dark px-3";
+                
+                interpretationText.innerHTML = '<p class="small mb-0" style="color: #ff4d4d !important;"><i class="fas fa-exclamation-triangle me-2" style="color: #ff4d4d;"></i><strong>AI Warning:</strong> Degradasi gambar terdeteksi. Manipulasi ini dapat menyamarkan detail penting pada rontgen pasien.</p>';
+                interpretationText.style.borderLeftColor = "#ff4d4d"; // Garis kiri merah
+            }
+        }
+
+        // TAMBAHKAN INI UNTUK INVESTIGASI:
+        console.log("Cek Teks Original:", data.original_url ? data.original_url.substring(0, 60) : "KOSONG");
+        console.log("Cek Teks Stego:", data.stego_url ? data.stego_url.substring(0, 60) : "KOSONG");
+
+        // 2. PROSES "GAIB" - MEMUAT GAMBAR DI LATAR BELAKANG
+        // Kita panggil fungsi preload, tunggu sampai keduanya 100% siap
+        Promise.all([
+            preloadImage(data.original_url),
+            preloadImage(data.stego_url)
+        ])
+        .then(([origReadyUrl, stegoReadyUrl]) => {
+            // --- BLOK INI HANYA JALAN JIKA KEDUA GAMBAR 100% VALID & SIAP ---
+            
+            // Masukkan URL yang sudah divalidasi ke slider
+            const origSlider = document.getElementById('forensic-original-slider');
+            const stegoSlider = document.getElementById('forensic-stego-slider');
+            
+            if (origSlider) origSlider.src = origReadyUrl;
+            if (stegoSlider) stegoSlider.src = stegoReadyUrl;
+
+            // Munculkan UI Slider, matikan Standby
+            if (emptyState) emptyState.classList.add('d-none');
+            if (activeState) activeState.classList.remove('d-none');
+
+            // Jalankan Canvas (Opsional)
+            try {
+                if (typeof updateForensicChart === "function" && data.histogram_data) updateForensicChart(data.histogram_data);
+                if (typeof drawDifferenceMap === "function") drawDifferenceMap(origReadyUrl, stegoReadyUrl);
+
+                if (data.original_hist && data.stego_hist) {
+                    drawForensicHistogram(data.original_hist, data.stego_hist);
+                }
+                
+            } catch (e) { console.warn("Canvas error:", e); }
+
+        })
+        .catch((errorMsg) => {
+            // --- JIKA GAGAL (Data Base64 rusak dari Python) ---
+            console.error("DIAGNOSIS FORENSIK GAGAL:", errorMsg);
+            
+            // Tetap paksa UI di mode Standby
+            if (emptyState) emptyState.classList.remove('d-none');
+            if (activeState) activeState.classList.add('d-none');
+            
+            // Gunakan SweetAlert2 Dark Mode sebagai ganti alert() biasa
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal Memuat Citra',
+                text: 'Gagal merender citra medis dari server. Silakan cek koneksi atau console (F12).',
+                background: '#0a192f',
+                color: '#ccd6f6',
+                confirmButtonColor: '#0d6efd'
+            });
+        });
+    }
+
+    // ========================================================
+    // 2. FUNGSI CANVAS: PIXEL DIFFERENCE MAP
+    // ========================================================
+    function drawDifferenceMap(img1Src, img2Src) {
+        const canvas = document.getElementById('diffMapCanvas');
+        const ctx = canvas.getContext('2d');
+        const img1 = new Image();
+        const img2 = new Image();
+        
+        img1.crossOrigin = "Anonymous"; 
+        img2.crossOrigin = "Anonymous";
+
+        img1.onload = () => {
+            canvas.width = img1.width;
+            canvas.height = img1.height;
+            img2.onload = () => {
+                ctx.drawImage(img1, 0, 0);
+                const data1 = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                
+                ctx.drawImage(img2, 0, 0);
+                const data2 = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                
+                const diffData = ctx.createImageData(canvas.width, canvas.height);
+                for (let i = 0; i < data1.length; i += 4) {
+                    // Jika warna piksel berbeda (LSB dimanipulasi)
+                    if (data1[i] !== data2[i] || data1[i+1] !== data2[i+1] || data1[i+2] !== data2[i+2]) {
+                        diffData.data[i] = 255;   // R (Ubah ke Merah agar kontras)
+                        diffData.data[i+1] = 50;  // G
+                        diffData.data[i+2] = 50;  // B
+                        diffData.data[i+3] = 255; // Alpha
+                    } else {
+                        // Background hitam pekat
+                        diffData.data[i] = 0; diffData.data[i+1] = 0; diffData.data[i+2] = 0; diffData.data[i+3] = 255; 
+                    }
+                }
+                ctx.putImageData(diffData, 0, 0);
+            };
+            img2.src = img2Src;
+        };
+        img1.src = img1Src;
+    }
+
+    // ========================================================
+    // 3. FUNGSI CHART.JS: HISTOGRAM OVERLAP
+    // ========================================================
+    // 1. Variabel Global
+    let qualityGaugeChart;
+
+    // 2. Logika Persentase
+    function mapDbToPercent(dbValue) {
+        const minDB = 30; 
+        const maxDB = 83; 
+        if (dbValue >= maxDB) return 100;
+        if (dbValue <= minDB) return 1;
+        let percentage = ((dbValue - minDB) / (maxDB - minDB)) * 100;
+        return Math.round(percentage);
+    }
+
+    // 3. Logika Status (Anti-Undefined)
+    function getQualityStatus(psnr, ssim) {
+        const p = parseFloat(psnr) || 0;
+        const s = parseFloat(ssim) || 0;
+
+        if (p >= 70 && s >= 0.99) {
+            return { label: "Sangat Sempurna", color: "#64ffda", icon: "fa-check-double" };
+        } else if (p >= 40 && s >= 0.80) {
+            return { label: "Kualitas Standar", color: "#fbbf24", icon: "fa-check" };
+        } else {
+            // Jika 0 atau rendah, akan masuk ke sini (jadi tidak mungkin undefined)
+            return { label: "Kualitas Rendah / Kosong", color: "#ef4444", icon: "fa-exclamation-triangle" };
+        }
+    }
+
+    // 4. Inisialisasi Grafik
+    function initAnalisisChart(labels, payloadData, psnrData, ssimData) {
+        const options = {
+            series: [
+                { name: 'Payload (Chars)', type: 'column', data: payloadData }, 
+                { name: 'PSNR (dB)', type: 'line', data: psnrData }
+            ],
+            chart: {
+                height: 350,
+                type: 'line',
+                toolbar: { show: false },
+                background: 'transparent'
+            },
+            // FITUR BARU: Tampilkan teks jika data kosong
+            noData: {
+                text: 'Belum ada riwayat proses steganografi',
+                align: 'center',
+                verticalAlign: 'middle',
+                style: { color: '#8892b0', fontSize: '14px' }
+            },
+            colors: ['rgba(100, 255, 218, 0.3)', '#64ffda'],
+            stroke: { width: [0, 4], curve: 'smooth' },
+            plotOptions: { bar: { columnWidth: '40%', borderRadius: 4 } },
+            labels: labels,
+            xaxis: { 
+                type: 'category',
+                labels: { style: { colors: '#8892b0' } }
+            },
+            yaxis: [
+                { title: { text: 'Payload Capacity', style: { color: '#8892b0' } }, labels: { style: { colors: '#8892b0' } } },
+                { opposite: true, title: { text: 'PSNR Quality (dB)', style: { color: '#64ffda' } }, labels: { style: { colors: '#64ffda' } } }
+            ],
+            tooltip: {
+                shared: true,
+                intersect: false,
+                theme: 'dark',
+                custom: function({series, seriesIndex, dataPointIndex, w}) {
+                    const psnr = series[1][dataPointIndex] || 0;
+                    const payload = series[0][dataPointIndex] || 0;
+                    const ssim = ssimData[dataPointIndex] || 0;
+                    const percent = mapDbToPercent(psnr); 
+
+                    return `
+                        <div class="p-2" style="background: #0a192f; border: 1px solid #64ffda; font-size: 12px;">
+                            <div style="color: #8892b0; margin-bottom: 5px;">Sesi: <b>${w.globals.labels[dataPointIndex]}</b></div>
+                            <div style="color: #64ffda">● Payload: <b>${payload} Chars</b></div>
+                            <div style="color: #fff">● PSNR: <b>${psnr} dB</b></div>
+                            <div style="color: #fbbf24">● SSIM: <b>${ssim.toFixed(4)}</b></div>
+                            <hr style="margin: 5px 0; border-color: rgba(255,255,255,0.1)">
+                            <div style="color: #64ffda; text-align: center;">Integrity Score: <b>${percent}%</b></div>
+                        </div>
+                    `;
+                }
+            },
+            legend: { position: 'top', labels: { colors: '#e6f1ff' } }
+        };
+
+        if(qualityGaugeChart) qualityGaugeChart.destroy();
+        qualityGaugeChart = new ApexCharts(document.querySelector("#stegoQualityGauge"), options);
+        qualityGaugeChart.render();
+    }
+
+    // 5. Update UI Bawah Grafik
+    function updateDashboardQuality(dbValue, ssimValue) {
+        const val = parseFloat(dbValue) || 0;
+        const ssim = parseFloat(ssimValue) || 0;
+        
+        if (document.getElementById('current-db-text')) {
+            document.getElementById('current-db-text').innerText = val.toFixed(2);
+        }
+
+        const status = getQualityStatus(val, ssim);
+        const labelElement = document.getElementById('quality-badge-label');
+        
+        if (labelElement) {
+            labelElement.innerHTML = `<i class="fas ${status.icon} me-1"></i> ${status.label} (SSIM: ${ssim.toFixed(4)})`;
+            labelElement.style.color = status.color;
+            labelElement.style.borderColor = status.color.replace('1)', '0.3)');
+            labelElement.style.background = status.color.replace('1)', '0.05)');
+        }
+    }
+
+    // 6. Tarik Data dari API
+    async function fetchDashboardStats() {
+        try {
+            const res = await axios.get('/api/dashboard/stats');
+            if (res.data.status === 'success') {
+                const data = res.data.data;
+
+                // Update KPI
+                if(document.getElementById('kpi-sent')) document.getElementById('kpi-sent').innerText = data.kpi.sent || 0;
+                if(document.getElementById('kpi-received')) document.getElementById('kpi-received').innerText = data.kpi.received || 0;
+                if(document.getElementById('kpi-psnr')) document.getElementById('kpi-psnr').innerText = data.kpi.avg_psnr || 0;
+                if(document.getElementById('kpi-warnings')) document.getElementById('kpi-warnings').innerText = data.kpi.warnings || 0;
+
+                // Cegah error jika chart tidak dikirim backend
+                const labels = data.chart?.labels || [];           
+                const payloadData = data.chart?.payloads || [];    
+                const psnrData = data.chart?.psnrs || [];          
+                const ssimData = data.chart?.ssims || [];          
+
+                // Render Grafik
+                initAnalisisChart(labels, payloadData, psnrData, ssimData);
+                
+                // Update teks status 
+                const lastPSNR = psnrData.length > 0 ? psnrData[psnrData.length - 1] : 0;
+                const lastSSIM = ssimData.length > 0 ? ssimData[ssimData.length - 1] : 0;
+                updateDashboardQuality(lastPSNR, lastSSIM);
+
+                // Update List Aktivitas
+                const auditContainer = document.getElementById('audit-list-container');
+                if (auditContainer) {
+                    auditContainer.innerHTML = ''; 
+                    if (!data.audit || data.audit.length === 0) {
+                        auditContainer.innerHTML = '<div class="text-center text-muted mt-5" style="font-size: 0.85rem;">Belum ada aktivitas terekam.</div>';
+                        return;
+                    }
+                    data.audit.forEach(log => {
+                        const logHTML = `
+                            <div class="audit-item ${log.type}" style="background: rgba(100, 255, 218, 0.02); border-left: 3px solid ${log.type === 'success' ? '#64ffda' : '#ef4444'}; padding: 12px; margin-bottom: 10px; border-radius: 4px;">
+                                <div class="fw-bold" style="color: #e6f1ff; font-size: 0.85rem;">${log.title}</div>
+                                <div style="color: #8892b0; font-size: 0.8rem; margin-top: 2px;">${log.message}</div>
+                            </div>
+                        `;
+                        auditContainer.insertAdjacentHTML('beforeend', logHTML);
+                    });
+                }
+            }
+        } catch (e) {
+            console.error("Gagal memuat data dashboard:", e);
+        }
+    }
+
+
+    // =========================================
+    // FUNGSI FORENSIK: MEDICAL LEDGER
+    // =========================================
+    async function fetchHistory() {
+        try {
+            // Tampilkan indikator loading di tabel
+            const tbody = document.getElementById('ledger-table-body');
+            if (!tbody) return;
+            
+            // Update: colspan 7 untuk menyesuaikan kolom baru
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4"><i class="fas fa-spinner fa-spin text-teal me-2"></i> Sinkronisasi Buku Besar Medis...</td></tr>`;
+
+            // Panggil API history
+            const response = await axios.get('/api/history');
+            const resData = response.data;
+            
+            if (resData.status === 'success') {
+                // 1. Update Kartu Statistik
+                if(document.getElementById('stat-total')) document.getElementById('stat-total').innerText = resData.stats.total;
+                if(document.getElementById('stat-authentic')) document.getElementById('stat-authentic').innerText = resData.stats.authentic;
+                if(document.getElementById('stat-tampered')) document.getElementById('stat-tampered').innerText = resData.stats.tampered;
+                
+                tbody.innerHTML = ''; 
+                
+                if (resData.data.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="fas fa-shield-alt mb-3 d-block fa-2x text-teal" style="opacity:0.5"></i>
+                                Belum ada jejak audit steganografi yang tercatat.
+                            </td>
+                        </tr>`;
+                    return;
+                }
+                
+                // 2. Masukkan data ke tabel (Looping)
+                resData.data.forEach(item => {
+                    // ---- Logika Integritas & Status Cerdas ----
+                    const statusUpper = item.integrity_status ? item.integrity_status.toUpperCase() : '';
+                    let badgeClass = 'bg-secondary';
+                    let icon = '';
+                    let glowClass = '';
+                    let displayText = statusUpper;
+
+                    // Membedakan visualisasi antara ENCODE dan DECODE
+                    if (item.status === 'sent') {
+                        // Sisi ENCODE (Pengirim)
+                        badgeClass = 'bg-primary text-white';
+                        icon = '<i class="fas fa-pen-nib"></i>';
+                        displayText = 'SIGNED (ORIGINAL)';
+                    } else {
+                        // Sisi DECODE (Penerima)
+                        if (statusUpper === 'AUTHENTIC' || statusUpper === 'VALID') {
+                            badgeClass = 'bg-success text-white'; 
+                            icon = '<i class="fas fa-check-circle"></i>';
+                            glowClass = 'badge-glow-success';
+                            displayText = 'AUTHENTIC';
+                        } else if (['TAMPERED', 'UNAUTHORIZED', 'MODIFIED', 'INVALID FORMAT'].includes(statusUpper)) {
+                            badgeClass = 'bg-danger text-white';
+                            icon = '<i class="fas fa-exclamation-triangle"></i>';
+                            glowClass = 'badge-glow-danger';
+                            displayText = 'TAMPERED';
+                        } else {
+                            badgeClass = 'bg-warning text-dark';
+                            icon = '<i class="fas fa-info-circle"></i>';
+                            displayText = 'UNCHECKED';
+                        }
+                    }
+
+                    // ---- Logika Tampilan HMAC Signature ----
+                    let hmacRaw = item.hmac_signature ? item.hmac_signature : 'N/A';
+                    let hmacDisplay = '';
+                    if (hmacRaw === 'Mismatch/None') {
+                        hmacDisplay = `<span class="text-danger fw-bold"><i class="fas fa-times me-1"></i>GAGAL</span>`;
+                    } else if (hmacRaw === 'Verified') {
+                        hmacDisplay = `<span class="text-success fw-bold"><i class="fas fa-lock me-1"></i>VERIFIED</span>`;
+                    } else {
+                        hmacDisplay = `<code class="hmac-code" title="${hmacRaw}">${hmacRaw.substring(0, 12)}...</code>`;
+                    }
+
+                    // ---- Logika Tipe Aktivitas ----
+                    let activityBadge = item.status === 'sent' ? 'bg-primary' : (item.status === 'decoded' ? 'bg-info text-dark' : 'bg-dark text-white border');
+                    let activityText = item.status === 'sent' ? 'ENCODE' : (item.status === 'decoded' ? 'DECODE' : 'ERROR');
+
+                    // ---- Logika Rute (Origin & Destination) ----
+                    // Kita ambil langsung nama instansi dari database (item.hospital dan item.recipient_name)
+                    const origin = item.hospital || 'Unknown';
+                    const destination = item.recipient_name || 'Internal/Direct';
+
+                    // Kita tambahkan logika warna: Jika RS tersebut adalah RS kita saat ini, kita beri warna teal agar menonjol
+                    // Ambil nama RS login dari sessionStorage (pastikan saat login Anda sudah menyimpannya)
+                    const myHospital = sessionStorage.getItem('hospital_name'); 
+
+                    const routeDisplay = `
+                        <div class="small">
+                            <span class="${origin === myHospital ? 'text-teal fw-bold' : 'text-info'}">${origin}</span>
+                            <i class="fas fa-arrow-right mx-1 text-muted" style="font-size: 0.7rem;"></i>
+                            <span class="${destination === myHospital ? 'text-teal fw-bold' : 'text-white'}">${destination}</span>
+                        </div>
+                    `;
+
+                    // Susun baris HTML
+                    const row = `
+                        <tr class="table-row-hover">
+                            <td class="align-middle text-muted small font-monospace">${item.timestamp}</td>
+                            <td class="align-middle font-monospace text-teal fw-bold">${item.patient_id}</td>
+                            <td class="align-middle">${routeDisplay}</td>
+                            <td class="align-middle"><span class="badge ${activityBadge}">${activityText}</span></td>
+                            <td class="align-middle text-start text-white" style="font-size: 0.9em;">
+                                <i class="far fa-file-image me-1 text-muted"></i> ${item.file_path ? item.file_path.split('/').pop() : 'file.png'}
+                            </td>
+                            <td class="align-middle">${hmacDisplay}</td>
+                            <td class="align-middle">
+                                <span class="badge ${badgeClass} ${glowClass} px-3 py-2" style="font-size:0.75rem">
+                                    ${icon} ${displayText}
+                                </span>
+                            </td>
+                        </tr>`;
+                    tbody.insertAdjacentHTML('beforeend', row);
+                });
+            }
+        } catch (error) {
+            console.error("Critical Error: Gagal fetching data ledger.", error);
+            const tbody = document.getElementById('ledger-table-body');
+            if (tbody) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-danger py-4"><i class="fas fa-wifi"></i> Gagal terhubung ke server audit.</td></tr>`;
+            }
+        }
+    }
+
+    // Logic untuk visual feedback saat file di-import
+    document.getElementById('master_key_file').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const textarea = document.getElementById('swal-key');
+                const badge = document.getElementById('file-status-badge');
+                const confirmBtn = Swal.getConfirmButton();
+                
+                if (textarea) {
+                    textarea.value = event.target.result;
+                    textarea.style.borderColor = '#2dd4bf'; // Ganti warna border textarea
+                    textarea.style.background = 'rgba(45, 212, 191, 0.05)';
+                }
+                if (badge) {
+                    badge.style.display = 'block'; // Munculkan tulisan "File Terload"
+                    badge.className = "badge bg-success";
+                }
+                
+                // Trigger perubahan warna tombol simpan secara paksa
+                if (confirmBtn && document.getElementById('swal-name').value.trim() !== "") {
+                    confirmBtn.style.backgroundColor = '#2dd4bf';
+                    confirmBtn.style.color = '#000';
+                }
+            };
+            reader.readAsText(file);
+        }
+    });
+
+    // Fungsi pembantu untuk mengirim data ke server
+    function saveContact(name, key) {
+        const formData = new FormData();
+        formData.append('contact_name', name);
+        formData.append('public_key_text', key);
+
+        axios.post('/api/network/add', formData)
+            .then(res => {
+                Swal.fire('Berhasil!', `Instansi ${name} telah terdaftar.`, 'success');
+                if (typeof fetchNetworkContacts === "function") fetchNetworkContacts();
+            })
+            .catch(err => Swal.fire('Gagal', 'Terjadi kesalahan saat menyimpan.', 'error'));
+    }
+
+
+    function copyPublicKey() {
+        // PERBAIKAN: Gunakan textContent, bukan innerText
+        const pubKeyText = document.getElementById('vault-pub-key').textContent;
+
+        if (!pubKeyText || pubKeyText === "-" || pubKeyText.trim() === "") {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Gagal Salin',
+                text: 'Data kunci tidak ditemukan di sistem.',
+                background: '#1e293b',
+                color: '#fff'
+            });
+            return;
+        }
+
+        // Gunakan cara yang lebih aman untuk clipboard
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(pubKeyText).then(() => {
+                showSuccessToast();
+            }).catch(err => {
+                console.error("Clipboard Error:", err);
+                fallbackCopy(pubKeyText);
+            });
+        } else {
+            // Fallback jika tidak menggunakan HTTPS atau di browser lama
+            fallbackCopy(pubKeyText);
+        }
+    }
+
+    // Fungsi pembantu agar salin tetap jalan meski tidak pakai HTTPS
+    function fallbackCopy(text) {
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        document.body.appendChild(textArea);
+        textArea.select();
+        try {
+            document.execCommand('copy');
+            showSuccessToast();
+        } catch (err) {
+            Swal.fire('Error', 'Gagal menyalin secara manual', 'error');
+        }
+        document.body.removeChild(textArea);
+    }
+
+    function showSuccessToast() {
+        Swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 2000,
+            timerProgressBar: true,
+            background: '#1e293b',
+            color: '#2dd4bf'
+        }).fire({
+            icon: 'success',
+            title: 'Public Key berhasil disalin'
+        });
+    }
+
+    // Fungsi Download File .pem
+    function downloadPublicKey() {
+        const pubKeyText = document.getElementById('vault-pub-key').innerText;
+        const userName = document.getElementById('vault-user-display').innerText || "User";
+        
+        if (!pubKeyText || pubKeyText === "-" || pubKeyText.includes("No identity")) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Gagal Download',
+                text: 'Belum ada kunci untuk diunduh.',
+                background: '#1e293b',
+                color: '#fff'
+            });
+            return;
+        }
+
+        const blob = new Blob([pubKeyText], { type: 'text/plain' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `PUBLIC_KEY_${userName.replace(/\s+/g, '_').toUpperCase()}.pem`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+    }
+
+
+
+    // Ganti fungsi filterContacts dengan ini (Penyesuaian untuk List Flexbox)
+    function filterContactsList() {
+        let input = document.getElementById('searchContact').value.toLowerCase();
+        let items = document.querySelectorAll('.contact-list-item');
+        
+        items.forEach(item => {
+            let name = item.querySelector('.cli-name').innerText.toLowerCase();
+            // Pakai 'flex' agar struktur layout tidak rusak saat filter dihapus
+            if (name.includes(input)) {
+                item.style.display = "flex"; 
+            } else {
+                item.style.display = "none";
+            }
+        });
+    }
+
+
+
+    // FUNGSI 2: MENGHAPUS KONTAK
+    async function deleteContact(id) {
+        const result = await Swal.fire({
+            title: 'Hapus Akses Instansi?',
+            text: "Kunci publik instansi ini akan dicabut dari jaringan aman.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#334155',
+            confirmButtonText: 'Ya, Cabut Akses'
+        });
+
+        if (result.isConfirmed) {
+            try {
+                await axios.delete(`/api/network/delete/${id}`);
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Instansi dicabut.', showConfirmButton: false, timer: 2000 });
+                fetchNetworkContacts(); // RE-SYNC otomatis: Update Tabel & Dropdown
+            } catch (e) {
+                Swal.fire('Error', 'Gagal memutus jaringan instansi.', 'error');
+            }
+        }
+    }
+    
+
+// FUNGSI 3: REGISTRASI INSTANSI BARU (Dengan Fitur Upload File)
+    async function openMasterAddContact() {
+        const { value: formValues } = await Swal.fire({
+            title: 'Registrasi Trusted Network',
+            html: `
+                <div class="text-start mb-3">
+                    <label class="form-label text-muted small fw-bold">Nama Instansi / Rumah Sakit</label>
+                    <input id="swal-input-name" class="swal2-input custom-input m-0 w-100" placeholder="Contoh: RS Medika">
+                </div>
+                <div class="text-start">
+                    <label class="form-label text-muted small fw-bold">Kunci Publik (Public Key)</label>
+                    
+                    <input type="file" id="swal-file-key" class="form-control bg-dark text-white border-secondary mb-2" accept=".pem,.txt">
+                    
+                    <div class="text-center text-muted small my-2" style="font-size: 11px;">-- ATAU PASTE MANUAL --</div>
+                    
+                    <textarea id="swal-input-key" class="swal2-textarea custom-input m-0 w-100 font-monospace text-cyan" placeholder="Isi kunci publik akan muncul di sini..." style="height: 120px; font-size: 11px;"></textarea>
+                </div>
+            `,
+            focusConfirm: false,
+            background: '#1e293b',
+            color: '#f8fafc',
+            confirmButtonText: '<i class="fas fa-save me-1"></i> Simpan ke Jaringan',
+            confirmButtonColor: '#2dd4bf',
+            showCancelButton: true,
+            cancelButtonText: 'Batal',
+            cancelButtonColor: '#475569',
+            // Logika membaca file saat diupload
+            didOpen: () => {
+                const fileInput = document.getElementById('swal-file-key');
+                const textArea = document.getElementById('swal-input-key');
+                
+                // Jika user memilih file, otomatis baca dan masukkan ke textarea
+                fileInput.addEventListener('change', function(e) {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        textArea.value = e.target.result; // Isi textarea dengan teks dari file
+                    };
+                    reader.readAsText(file);
+                });
+            },
+            preConfirm: () => {
+                const name = document.getElementById('swal-input-name').value;
+                const key = document.getElementById('swal-input-key').value;
+                if (!name || !key) {
+                    Swal.showValidationMessage('Nama instansi dan Public Key wajib diisi!');
+                    return false;
+                }
+                
+                // KUNCI PERBAIKAN: Ubah jadi FormData agar dimengerti Flask
+                const formData = new FormData();
+                formData.append('contact_name', name);       // Sesuai app.py
+                formData.append('public_key_text', key);     // Sesuai app.py
+                return formData;
+            }
+        });
+
+        if (formValues) {
+            try {
+                await axios.post('/api/network/add', formValues);
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Instansi Berhasil Terverifikasi', showConfirmButton: false, timer: 3000 });
+                fetchNetworkContacts(); // RE-SYNC otomatis
+            } catch (e) {
+                Swal.fire('Error', 'Gagal memverifikasi instansi.', 'error');
+            }
+        }
+    }
+
+    // ==========================================
+    // --- LOGIKA AUTHENTICATION & PROFIL ---
+    // ==========================================
+    let isLoginMode = true;
+
+    // Fungsi membuka tutup form registrasi
+    function toggleAuthMode() {
+        isLoginMode = !isLoginMode;
+        const regFields = document.getElementById('register-fields');
+        
+        // Elemen teks
+        document.getElementById('auth-title').innerText = isLoginMode ? "System Login" : "Medical Registration";
+        document.getElementById('auth-btn-main').innerText = isLoginMode ? "Login to System" : "Create Identity";
+        document.getElementById('auth-btn-switch').innerText = isLoginMode ? "Register Medical Identity" : "Back to Login";
+        
+        if (isLoginMode) {
+            regFields.classList.add('d-none');
+            document.getElementById('auth-fullname').required = false;
+            document.getElementById('auth-med-id').required = false;
+            document.getElementById('auth-hospital').required = false; // Nonaktifkan RS
+        } else {
+            regFields.classList.remove('d-none');
+            document.getElementById('auth-fullname').required = true;
+            document.getElementById('auth-med-id').required = true;
+            document.getElementById('auth-hospital').required = true; // Aktifkan RS
+        }
+    }
+
+
+    async function handleLogout() {
+        await axios.post('/api/logout');
+        window.location.reload(); // Refresh total untuk kembali ke layar login
+    }
+
+    // Fungsi bantu untuk mengisi data vault di halaman Profil
+    async function updateProfileVaultView() {
+        try {
+            const res = await axios.get('/api/vault/status');
+            if (res.data.status === 'success') {
+                document.getElementById('prof-vault-user').innerText = res.data.data.username;
+                document.getElementById('prof-vault-pub').textContent = res.data.data.public_key;
+            }
+        } catch(e){}
+    }
+
+    // GUNAKAN VERSI INI SAJA (Hapus yang lainnya)
+    async function submitAuth(e) {
+        e.preventDefault();
+        const user = document.getElementById('auth-username').value;
+        const pass = document.getElementById('auth-password').value;
+        const url = isLoginMode ? '/api/login' : '/api/register';
+
+        const formData = new FormData();
+        formData.append('username', user);
+        formData.append('password', pass);
+        
+        // Jika Mode Register, tambahkan semua identitas medis
+        if (!isLoginMode) {
+            formData.append('fullname', document.getElementById('auth-fullname').value);
+            formData.append('medical_id', document.getElementById('auth-med-id').value);
+            formData.append('role', document.getElementById('auth-role').value);
+            // TAMBAHKAN INI agar RS tersimpan di database:
+            formData.append('hospital_name', document.getElementById('auth-hospital').value); 
+        }
+
+        try {
+            const res = await axios.post(url, formData);
+            Swal.fire('Success', res.data.message, 'success');
+            
+            if (isLoginMode) {
+                // Tunggu data session masuk ke frontend
+                await checkAuthAndLoad(); 
+                // Arahkan langsung ke overview agar terlihat profesional
+                showSection('overview'); 
+            } else {
+                // Jika sukses daftar, balikkan ke form login
+                toggleAuthMode();
+            }
+        } catch (err) {
+            Swal.fire('Error', err.response?.data?.message || 'Terjadi kesalahan', 'error');
+        }
+    }
+
+
+// ==========================================
+    // --- FUNGSI NAVIGASI & TRIGGER DATA ---
+    // ==========================================
+    function showSection(id, element) {
+        const authSection = document.getElementById('auth');
+        const dashboardLayout = document.getElementById('dashboard-layout');
+
+        if (id === 'auth') {
+            if (dashboardLayout) dashboardLayout.classList.add('d-none');
+            authSection.classList.remove('d-none');
+            return;
+        } else {
+            authSection.classList.add('d-none');
+            if (dashboardLayout) {
+                dashboardLayout.classList.remove('d-none');
+                dashboardLayout.style.setProperty('display', 'flex', 'important');
+            }
+        }
+
+        document.querySelectorAll('.main-content .content-section').forEach(s => s.classList.add('d-none'));
+        
+        const target = document.getElementById(id);
+        if (target) target.classList.remove('d-none');
+
+        document.querySelectorAll('.nav-links li').forEach(l => l.classList.remove('active'));
+        if (element) {
+            const li = element.tagName === 'LI' ? element : element.closest('li');
+            if (li) li.classList.add('active');
+        }
+
+        // --- PEMICU DATA BERDASARKAN MENU ---
+        if (id === 'overview' || id === 'ledger') fetchHistory();
+        if (id === 'identity' || id === 'settings') {
+            checkAuthAndLoad();  // Wajib ada agar profil terisi saat diklik
+            checkVaultStatus();
+        }
+    }
+
+    async function checkAuthAndLoad() {
+        try {
+            const res = await axios.get('/api/auth/status');
+            if (res.data.status === 'success') {
+                const userData = res.data.data; 
+                
+                // --- 1. MAPPING DATA (Nama, RS, Role) ---
+                const displayName = userData.full_name || userData.username || "User";
+                const displayHospital = userData.hospital_name || "Instansi Medis";
+                const displayRole = userData.role || "Staff";
+                
+                // --- 2. UPDATE SEMUA LABEL DI UI ---
+                
+                // Pojok Kanan Atas (Navbar)
+                if(document.getElementById('profile-acc-name')) document.getElementById('profile-acc-name').innerText = displayName;
+                if(document.getElementById('profile-acc-role')) document.getElementById('profile-acc-role').innerText = `${displayHospital} | ${displayRole}`;
+
+                // Banner Welcome (Dashboard)
+                if(document.getElementById('user-name-display')) document.getElementById('user-name-display').innerText = displayName;
+
+                // --- HALAMAN PROFIL (Sesuai dengan HTML Anda yang Asli) ---
+                if(document.getElementById('page-profile-name')) document.getElementById('page-profile-name').innerText = displayName;
+                if(document.getElementById('page-profile-role')) document.getElementById('page-profile-role').innerText = `${displayHospital} | ${displayRole}`;
+                if(document.getElementById('prof-vault-user')) document.getElementById('prof-vault-user').innerText = userData.username;
+
+                // --- HALAMAN SYSTEM SETTING ---
+                if(document.getElementById('setting-acc-name')) document.getElementById('setting-acc-name').innerText = displayName;
+                if(document.getElementById('setting-acc-role')) document.getElementById('setting-acc-role').innerText = `${displayHospital} | ${displayRole}`;
+
+                // --- 3. SINKRONISASI STATUS BRANKAS (Vault) ---
+                if(document.getElementById('vault-badge')) {
+                    const badge = document.getElementById('vault-badge');
+                    const btnVault = document.getElementById('id-btn-vault');
+                    
+                    if (userData.has_keystore) {
+                        badge.className = "badge rounded-pill bg-success px-3 py-2";
+                        badge.innerHTML = '<i class="fas fa-shield-check me-1"></i> Brankas Aktif';
+                        window.globalEncryptedKeystore = userData.keystore_data;
+                        if(btnVault) btnVault.disabled = false;
+
+                    } else {
+                        badge.className = "badge rounded-pill bg-warning text-dark px-3 py-2";
+                        badge.innerHTML = '<i class="fas fa-lock-open me-1"></i> Offline Only';
+                        if(btnVault) btnVault.disabled = true;
+                    }
+                }
+                
+                // --- 4. NAVIGASI (SUDAH DIPERBAIKI AGAR TIDAK MELOMPAT) ---
+                const authSection = document.getElementById('auth');
+                if (authSection && !authSection.classList.contains('d-none')) {
+                    // Hanya pindah ke overview JIKA user baru saja login
+                    showSection('overview'); 
+                }
+                
+                // --- 5. JALANKAN FUNGSI PENDUKUNG SECARA BERTAHAP (ANTRE) ---
+                // Gunakan await agar database tidak terkunci (locked)
+                if (typeof fetchDashboardStats === "function") await fetchDashboardStats();
+                if (typeof fetchNetworkContacts === "function") await fetchNetworkContacts(); // PENTING: Panggil di sini sekali saja
+                if (typeof populateEncodeDropdown === "function") populateEncodeDropdown();
+
+            } else {
+                showSection('auth');
+            }
+        } catch (e) {
+            console.error("Gagal memuat profil:", e);
+            showSection('auth'); 
+        }
+    }
+
+
+    function switchKeyMethod(method) {
+        const areaFile = document.getElementById('area-key-file');
+        const areaVault = document.getElementById('area-key-vault');
+        const btnFile = document.getElementById('btn-method-file');
+        const btnVault = document.getElementById('id-btn-vault');
+        const inputFile = document.getElementById('input-key-file');
+
+        if (method === 'vault') {
+            areaFile.classList.add('d-none');
+            areaVault.classList.remove('d-none');
+            btnVault.classList.add('active');
+            btnFile.classList.remove('active');
+            // PENTING: Matikan required agar form bisa dikirim tanpa file
+            inputFile.required = false; 
+        } else {
+            areaFile.classList.remove('d-none');
+            areaVault.classList.add('d-none');
+            btnFile.classList.add('active');
+            btnVault.classList.remove('active');
+            inputFile.required = true;
+        }
+    }
+
+    function logoutAccount() {
+        console.log("Tombol Logout ditekan..."); // Cek di F12 apakah ini muncul
+        
+        if (confirm("Apakah Anda yakin ingin keluar dari sistem keamanan MedStegano?")) {
+            // Hapus token/session di browser
+            localStorage.clear();
+            sessionStorage.clear();
+            
+            console.log("Session dihapus, mengalihkan ke Login...");
+            
+            // Paksa pindah ke halaman login
+            window.location.href = '/'; 
+            
+            // Jika pakai Flask-Login di backend, tambahkan ini:
+            axios.post('/api/auth/logout').finally(() => {
+                window.location.reload();
+            });
+        }
+    }
+
+
+    // ==========================================
+    // --- INISIALISASI SAAT WEB DIBUKA ---
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', () => {
+        // JANGAN PANGGIL APA-APA SELAIN FUNGSI CEK LOGIN!
+        checkAuthAndLoad(); 
+    });
+
+
+</script>
+
+    
+</body>
+</html>
